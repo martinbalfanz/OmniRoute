@@ -65,35 +65,39 @@ Content-Type: application/json
 }
 ```
 
-Amikor a modellfelbontás ismeretlen modellt jelez, OmniRoute HTTP `404` értéket adja vissza, `error.code` értéke `model_not_found` mielőtt kapcsolatba lépne egy upstream szolgáltatóval. Ez vonatkozik `/v1/messages` és `/v1/responses` is.
+Amikor a modellfelbontás egy ismeretlen modellt jelez, OmniRoute HTTP `404` értéket adja vissza, és `error.code` értéke `model_not_found` mielőtt kapcsolatba lépne egy upstream szolgáltatóval. Ez vonatkozik `/v1/messages` és `/v1/responses` is.
 
 ### Egyéni fejlécek
 
-| Fejléc                   | Irány  | Leírás                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Kér    | A gyorsítótár megkerüléséhez állítsa `true` értékre                                                                                                                                                                                                                                                                                                                                                                          |
-| `x-omniroute-no-memory`  | Kér    | Állítsa `true` értékre, hogy kihagyja a memória + készségek befecskendezését ennél a kérésnél (nem tükrözi a gyorsítótárat; elkerüli a hívásonkénti token/cost többletköltséget)                                                                                                                                                                                                                                             |
-| `x-omniroute-no-log`     | Kér    | Állítsa `true` értékre, hogy kihagyja request/response hasznos adatokat a hívásnaplókból ennél a következtetési kérésnél (minden csevegés-családi útvonal: Csevegés befejezése, Válaszok, Üzenetek, Befejezések, Gemini). Az időbélyeg, a modell, az állapot, az időtartam és a tokenszám továbbra is rögzítve van. Kombinálja `x-omniroute-no-memory` és `x-omniroute-no-cache` billentyűket a teljes tartalom letiltásához |
-| `X-OmniRoute-Progress`   | Kér    | Állítsa `true` ra az előrehaladási eseményekhez                                                                                                                                                                                                                                                                                                                                                                              |
-| `X-Session-Id`           | Kér    | Ragadós munkamenetkulcs a külső munkamenet-affinitáshoz                                                                                                                                                                                                                                                                                                                                                                      |
-| `x_session_id`           | Kér    | Az aláhúzás változat is elfogadott (közvetlen HTTP)                                                                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Session-Id` | Kér    | A hívó által biztosított session/conversation címke (memóriát is táplál). Ha jelen van, szó szerint megmaradt `call_logs.session_tag` -ben — munkamenetenkénti költség-hozzárendeléshez (#8249)                                                                                                                                                                                                                              |
-| `Idempotency-Key`        | Kér    | Dedup kulcs (5 másodperces ablak)                                                                                                                                                                                                                                                                                                                                                                                            |
-| `X-Request-Id`           | Kér    | Alternatív dedup kulcs                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `x-omniroute-connection` | Kér    | Egymodelles kérés rögzítése egy szolgáltatói kapcsolathoz (fiókhoz) — azonosítójával, lásd: [Fiókrögzítés kérésenként](#account-pinning-per-request)                                                                                                                                                                                                                                                                         |
-| `x-omniroute-priority`   | Kér    | Állítsa `background` ra (nem érzékeny a kis- és nagybetűkre), ha a munkát el lehet halasztani a helyi erőforrások nyomása alatt. A kihagyott fejléc vagy bármely más érték interaktív prioritást használ.                                                                                                                                                                                                                    |
-| `X-OmniRoute-Cache`      | Válasz | `HIT` vagy `MISS` (nem streaming)                                                                                                                                                                                                                                                                                                                                                                                            |
-| `X-OmniRoute-Idempotent` | Válasz | `true`, ha deduplikált                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Progress`   | Válasz | `enabled` ha a haladás követése be van kapcsolva                                                                                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Session-Id` | Válasz | OmniRoute által használt hatékony ID munkamenet                                                                                                                                                                                                                                                                                                                                                                              |
-| `X-OmniRoute-Request-Id` | Válasz | Korrelációs azonosító kérése (ha ismert)                                                                                                                                                                                                                                                                                                                                                                                     |
-| `X-OmniRoute-Version`    | Válasz | OmniRoute build verzió, minden ügyfél API kérésére adott válaszon, amely érvényes hitelesítési adatokkal engedélyezett, vagy olyan példányon engedélyezett, amely nem igényel API kulcsot. A visszautasított kérés, mielőtt elérné az útvonalát, nem kapja meg. CORS elővizsgálatok, WebSocket kapcsolatok vagy magából a API hídból származó hibák sem                                                                      |
-| `X-OmniRoute-Cost-Saved` | Válasz | USD a gyorsítótár elkerülése HIT -n (csak a gyorsítótár találatai)                                                                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Decision`   | Válasz | Útválasztási nyomkövetés: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` a kombinált stratégia, vagy `single` nem kombinált kérés esetén). A válaszok kitöltése után elküldve, kivéve, ha a válasz a felfelé irányuló válaszok előtt nyílik meg (lásd az alábbi megjegyzést)                                                                                                                                  |
+| Fejléc                   | Irány  | Leírás                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-No-Cache`   | Kér    | Állítsa `true` értékre a gyorsítótár megkerüléséhez                                                                                                                                                                                                                                                                                                                                                                                  |
+| `x-omniroute-no-memory`  | Kér    | Állítsa `true` értékre, hogy kihagyja a memória + készségek befecskendezését ennél a kérésnél (nem tükrözi a gyorsítótárat; elkerüli a hívásonkénti token/cost többletköltséget)                                                                                                                                                                                                                                                     |
+| `x-omniroute-no-log`     | Kér    | Állítsa `true` értékre, hogy kihagyja request/response hasznos terheléseket a hívásnaplókból ennél a következtetési kérésnél (az összes csevegési család útvonala: Csevegés befejezése, Válaszok, Üzenetek, Befejezések, Gemini). Az időbélyeg, a modell, az állapot, az időtartam és a tokenszám továbbra is rögzítve van. Kombinálja `x-omniroute-no-memory` és `x-omniroute-no-cache` billentyűket a teljes tartalom letiltásához |
+| `X-OmniRoute-Progress`   | Kér    | Állítsa `true` értékre az előrehaladási eseményekhez                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-Session-Id`           | Kér    | Ragadós munkamenetkulcs a külső munkamenet-affinitáshoz                                                                                                                                                                                                                                                                                                                                                                              |
+| `x_session_id`           | Kér    | Az aláhúzás változat is elfogadott (közvetlen HTTP)                                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Session-Id` | Kér    | A hívó által biztosított session/conversation címke (memóriát is táplál). Ha jelen van, szó szerint megmaradt `call_logs.session_tag` -ben — munkamenetenkénti költség-hozzárendeléshez (#8249)                                                                                                                                                                                                                                      |
+| `Idempotency-Key`        | Kér    | Dedup kulcs (5 másodperces ablak)                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-Request-Id`           | Kér    | Alternatív dedup kulcs                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `x-omniroute-connection` | Kér    | Egymodelles kérés rögzítése egy szolgáltatói kapcsolathoz (fiókhoz) — azonosítójával, lásd: [Fiókrögzítés kérésenként](#account-pinning-per-request)                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-priority`   | Kér    | Állítsa `background` ra (nem érzékeny a kis- és nagybetűkre), ha a munkát el lehet halasztani a helyi erőforrások nyomása alatt. A kihagyott fejléc vagy bármely más érték interaktív prioritást használ.                                                                                                                                                                                                                            |
+| `X-OmniRoute-Cache`      | Válasz | `HIT` vagy `MISS` (nem streaming)                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Idempotent` | Válasz | `true`, ha deduplikált                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Progress`   | Válasz | `enabled` ha a haladás követése be van kapcsolva                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Session-Id` | Válasz | OmniRoute által használt hatékony ID munkamenet                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Request-Id` | Válasz | Korrelációs azonosító kérése (ha ismert)                                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Version`    | Válasz | OmniRoute build verzió, minden ügyfél API kérésére adott válaszon, amely érvényes hitelesítési adatokkal engedélyezett, vagy olyan példányon engedélyezett, amely nem igényel API kulcsot. A visszautasított kérés, mielőtt elérné az útvonalát, nem kapja meg. CORS elővizsgálatok, WebSocket kapcsolatok vagy hibák sem a API hídból                                                                                               |
+| `X-OmniRoute-Cost-Saved` | Válasz | USD a gyorsítótár elkerülése HIT -n (csak a gyorsítótár találatai)                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Decision`   | Válasz | Útválasztási nyomkövetés: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` a kombinált stratégia, vagy `single` nem kombinált kérés esetén). A válaszok kitöltése után elküldve, kivéve, ha a válasz a felfelé irányuló válaszok előtt nyílik meg (lásd az alábbi megjegyzést)                                                                                                                                          |
 
 > **Ha hiányzik a `X-OmniRoute-Decision` :** az a streaming kérés, amelyre 1 s után nincs válasz (egyes lassabb szolgáltatóknál 15 mp, `/v1/messages` pedig Claude Code esetén), `200` és a keepalive kereteket a felfelé irányuló válaszok előtt kapja meg, így az útvonalat leíró fejlécek már nem küldhetők el. Ugyanez vonatkozik a nem adatfolyam-kérésekre is, amelyek tovább várnak, mint `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, amely alapértelmezés szerint ki van kapcsolva. `X-OmniRoute-Version` mindkét esetben elküldésre kerül.
 
+<!-- -->
+
 > **Erőfeszítés újratervezése:** amikor OmniRoute csökkenti a `reasoning_effort` egy Claude célhoz (`max` vagy `xhigh` ről `high` -re egy modellen anélkül, `minimal` ről `none` ra, ami azt jelenti, hogy nincs gondolkodás), a válasz `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>` hordoz. A fejléc hiányzik, ha az erőfeszítést a kért módon tartják.
+
+<!-- -->
 
 > Nginx megjegyzés: ha aláhúzásjelekre hagyatkozik (például `x_session_id`), engedélyezze `underscores_in_headers on;`.
 
@@ -103,13 +107,13 @@ Nagy erőforrás-nyomás esetén az átjáró leválasztja a háttérkéréseket
 
 A közvetlenül Gemini Webre irányított hitelesített `POST /v1/messages` streamelési kérés esetén küldjön egy explicit `Idempotency-Key` és egy stabil `x-claude-code-session-id`. A szokásos Claude Code session ID a `metadata.user_id` is működik. Ismételje meg mindkét azonosítót, ugyanazt a kérés törzsét és bármely tömörítési utasítást az újrapróbálkozáshoz. Szándékos új fordulathoz küldjön új kulcsot.
 
-OmniRoute pufferel egy kész választ, mielőtt kiadná Anthropic eseménykereteit. Egy újrapróbálkozás a beállított idempotency ablakban ugyanazokat a kereteket, IDs eszközt és leállítási okot is lejátszhatja `X-OmniRoute-Idempotent: true` vel, további modellgenerálás nélkül. A memóriában lévő nyugta a hitelesített API kulcsra, munkamenetre, modellre és kérésre vonatkozik, alapértelmezés szerint öt másodpercig tart (legfeljebb egy percig), és válaszonként 1 MiB korláttal rendelkezik. Mindegyik folyamat legfeljebb 64 legutóbbi választ tárol el. A 8 MiB összköltségvetés fedezi az aktív foglalásokat és a meglévő pincérek által az időszak lejárta után tartott nyugtákat is. A visszavont vagy hiányos választ újra meg lehet próbálni. Amikor a nyugta-költségvetés megtelik, a kör továbbra is normálisan fut, és OmniRoute nem tárol nyugtát, így az újrapróbálkozás új választ generál. A méretkorlátot meghaladó válasz hibával zárul, mielőtt a szerszám kimenetét elküldené. A transzport képes elküldeni saját fenntartó pingjeit.
+OmniRoute pufferel egy kész választ, mielőtt kiadná Anthropic eseménykereteit. Egy újrapróbálkozás a konfigurált idempotency ablakban ugyanazokat a kereteket, IDs eszközt és leállítási okot is lejátszhatja `X-OmniRoute-Idempotent: true` vel anélkül, hogy újabb modellgenerálást végezne. A memóriában lévő nyugta a hitelesített API kulcsra, munkamenetre, modellre és kérésre vonatkozik, alapértelmezés szerint öt másodpercig tart (legfeljebb egy percig), és válaszonként 1 MiB korláttal rendelkezik. Mindegyik folyamat legfeljebb 64 legutóbbi választ tárol el. A 8 MiB összköltségvetés fedezi az aktív foglalásokat és a meglévő pincérek által az időszak lejárta után tartott nyugtákat is. A visszavont vagy hiányos választ újra meg lehet próbálni. Amikor a nyugta-költségvetés megtelt, a kör továbbra is normálisan fut és streamel, de OmniRoute nem tárol nyugtát, így az újrapróbálkozás új választ generál. A méretkorlátot meghaladó válasz hibával zárul, mielőtt a szerszám kimenetét elküldené. A transzport képes elküldeni saját fenntartó pingjeit.
 
-Ez az ismétlés a jogosult közvetlen Gemini webes adatfolyamokra vonatkozik. A naplózás nélküli, gyorsítótár nélküli, tárolás nélküli, folyamatkövetési és érzékeny válaszmaszkolási kérések megkerülik ezt az ismétlést. A hívó kliens továbbra is eldönti, hogy melyik eszközhívást hajtsa végre.
+Ez az ismétlés a jogosult közvetlen Gemini webes adatfolyamokra vonatkozik. A naplózás nélküli, gyorsítótár nélküli, tárolás nélküli, folyamatkövetési és érzékeny válaszmaszkolási kérések megkerülik ezt a visszajátszást. A hívó kliens továbbra is eldönti, hogy melyik eszközhívást hajtsa végre.
 
 #### Fiók rögzítése kérésenként
 
-Ha egy szolgáltatónak több kapcsolata van (fiókok vagy kulcsok), OmniRoute rendszerint egyet választ a fiókválasztási stratégiája révén. Ehelyett egy kérés rögzíthet egy adott kapcsolatot a `x-omniroute-connection` fejléccel:
+Ha egy szolgáltatónak több kapcsolata van (fiókja vagy kulcsa), OmniRoute általában egyet választ a fiókválasztási stratégiája révén. Ehelyett egy kérés rögzíthet egy adott kapcsolatot a `x-omniroute-connection` fejléccel:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -120,7 +124,7 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **Hol található az azonosító.** Nyissa meg a szolgáltató oldalát az irányítópulton (** Irányítópult → Szolgáltatók → <provider>** ) és kattintson a `xxxxxxxx…` id chipre egy csatlakozási sorban — ezzel lemásolja a teljes kapcsolatazonosítót.
-- **Amely kérések tiszteletben tartják.** Egymodell kérések (`provider/model`) `/v1/chat/completions`, `/v1/messages` és `/v1/responses` esetén. A kombók figyelmen kívül hagyják a fejlécet: ehelyett kombinált lépésenként rögzítsen egy fiókot a lépés saját kapcsolatán keresztül.
+- **Amely kérések tiszteletben tartják.** Egymodell kérések (`provider/model`) `/v1/chat/completions`, `/v1/messages` és `/v1/responses` esetén. A kombók figyelmen kívül hagyják a fejlécet: ehelyett kombinált lépésenként rögzítsen egy fiókot a lépés saját kapcsolatán keresztül. `/v1/audio/transcriptions` az egymodell kéréseknél is tiszteletben tartja, kivéve, hogy a lehűlés alatti rögzített kapcsolat nem engedi el a tűt.
 - **A gombostű szigorú, nem preferencia.** A rögzített csatlakozást kizárólagosan használják. A kérésben lévő hiba rögzíti a fiók lehűlését, de megtörténik** nem** váltson át ugyanazon szolgáltató testvérfiókjára.
 - **Lehűlés és kvóta engedje el a gombostűt.** Amíg a rögzített kapcsolat lehűl, a kvóta kimerült, vagy a kvótaszabályzat blokkolja, a későbbi kérések visszaszállnak a szolgáltató más kapcsolataihoz, pontosan úgy, mint a rögzítetlen forgalom.
 - **Az ismeretlen vagy letiltott azonosítók sikertelenek.** Az olyan azonosító, amely nem szerepel a szolgáltató aktív készletében (törölt, deaktiválva vagy másik szolgáltatóhoz tartozik), nem hagy jogosult fiókot, így a kérés sikertelen lesz, ahelyett, hogy csendesen máshová irányítana.
@@ -141,7 +145,11 @@ Forrás: `src/sse/handlers/chat.ts` (fejléc beolvasása), `src/sse/services/aut
 
 > **Elvetett kérelmező mezők:** Ha egy felfelé irányuló 400/422 elutasítja a kérésmezőket, és OmniRoute újrapróbálkozik nélkülük, a válasz `X-OmniRoute-Dropped-Fields` tartalmazza az eldobott mezőnevekkel, vesszővel elválasztva és rendezve (például `seed, service_tier`; üzenetenkénti mezők `messages.*.<name>` olvasása). Csak a neveket sorolja fel, soha nem ad meg értékeket, és hiányzik, ha semmit sem dobtak ki. A streaming és a nem streaming válaszok egyaránt hordozzák.
 
+<!-- -->
+
 > **Költség telemetriai fejlécek:** a nem adatfolyamos sikerreakciók is tartalmazzák a `X-OmniRoute-*` költség-telemetriai készletet — `X-OmniRoute-Response-Cost` (USD, fix 10 tizedesjegy; `0.0000000000` > free/unpriced esetén ), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, és `X-OmniRoute-Fallback-Attempts`. és `X-OmniRoute-Request-Id` `X-OmniRoute-Version`. Ezeket a chat befejezések bocsátják ki, `/v1/responses`, `/v1/messages`,** és a média végpontjai** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` és `/v1/moderations` (mindig `0` ba kerül). A médiaköltséget a rendszer modalitásonként (képenként, másodpercenként, karakterenként, keresési egységenként) számítja ki, ha elérhető az ár, ellenkező esetben `0` (fail-open).
+
+<!-- -->
 
 > **Gyorsítótár-lekérési költség szemantika:** szemantikai gyorsítótárban HIT (`X-OmniRoute-Cache-Hit: true`) nem történik upstream hívás, így `X-OmniRoute-Response-Cost` a `0.0000000000` (a** járulékos** a találat kiszolgálásának költsége). A original/would-have-been költséget külön jelentjük `X-OmniRoute-Cost-Saved` ben. A számlázó fogyasztóknak `X-OmniRoute-Response-Cost` kell összegezniük (a találatok nem kerülnek semmibe); A gyorsítótár elemzése képes összesíteni `X-OmniRoute-Cost-Saved`.
 
@@ -481,8 +489,8 @@ Egy bejegyzés `pricing` objektumot hordoz, ha OmniRoute ismeri a modell árát.
 - **Kombók** hordozzák az első látható célpontjuk árát. A beépített `auto/*` kombók kéréskor kiválasztanak egy célpontot, így nincs `pricing` jük.
 - **Ingyenes modellek** `"0"` (és `0`) megjelenítése, ha az ára nulla. Az ársor nélküli modelleknél `"0"` is megjelenik, ha a katalógus ingyenesnek jelöli (`free: true`), vagy a beépített ingyenes modellkatalógus felsorolja.
 - **Ismeretlen ár:** a bejegyzésnek nincs `pricing` kulcsa.
-- **Hitelmérő szolgáltatók** (például Kiro) számla kérésenként, nem tokenenként. Bejegyzéseik megtartják a korábban használt numerikus per-1M mezőket, és nem tartalmaznak tokenenkénti karakterlánc-mezőket.
-- **Változatok** (okoskodási azonosítók, nem gondolkodó álnevek, felfedezési és átjárótükrök) lemásolják annak a modellnek az árát, amelyre irányítanak.
+- **Hitelmérős szolgáltatók** (például Kiro) számla kérésenként, nem tokenenként. Bejegyzéseik megtartják a korábban használt numerikus per-1M mezőket, és nem tartalmaznak tokenenkénti karakterlánc-mezőket.
+- **Változatok** (okoskodási azonosítók, nem gondolkodó álnevek, felfedező és átjárótükrök) lemásolják annak a modellnek az árát, amelyhez irányítanak.
 - A mezők csak alapdíjakat tartalmaznak. A hosszú kontextusú szintek (a numerikus `long_context` mező) és a szolgáltatási szint szorzói (például Codex fast vagy flex) nem változtatják meg `prompt` vagy `completion` értéket.
 - Az objektum minden hitelesítési stílusnál ugyanaz, beleértve `x-api-key` és `anthropic-version` antropikus stílusú kérést is (a válasz `{ "object": "list", "data": [...] }` marad). Megvalósítás: `src/app/api/v1/models/catalogPricing.ts`.
 
@@ -508,7 +516,7 @@ A modellválasztót megjelenítő ügyfeleknek `?prefix=alias` — kell kérniü
 
 ### Felfedező szűrők (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` elfogadja az opt-in felderítési szűrőket. Ezek egyike nélkül a válasz változatlan. Leszűkítik a katalógust, amelyet a hívó már lát (először az API-kulcs engedélyei érvényesek), és az OpenAI-stílusú `limit` / `after` lapozás előtt futnak:
+`GET /v1/models` elfogadja az opt-in felderítési szűrőket. Ezek egyike nélkül a válasz változatlan. Leszűkítik azt a katalógust, amelyet a hívó már lát (először az API-kulcs engedélyei érvényesek), és az OpenAI-stílusú `limit` / `after` lapozás előtt futnak:
 
 ```bash
 GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
@@ -560,6 +568,14 @@ no-think/<provider>/<model>
 Ennek az azonosítónak a kiválasztása (pl. egy Claude Code konfigurációban, amely mindig `thinking` blokkot csatol) a valós `<provider>/<model>` re oldódik vissza, a `/v1/messages` útvonalon elnyomott — `thinking:{type:"disabled"}` érveléssel vagy a `reasoning`/`reasoning_effort` mezőkkel a `/v1/chat/completions` útvonalon. A változat csak a gondolkodást támogató Claude-család modelleknél szerepel** és** tisztelet `disabled` (tehát pl. `disabled` elutasító csak adaptív modellek ki vannak zárva). A kezelők `ModelSpec.noThinkingAlias` segítségével modellenként be- vagy kikapcsolhatják a változatot.
 
 ---
+
+### Élő katalógus-egyeztetés
+
+A rendszerleíró adatbázis-modellek végpontján és a csatlakoztatott modell importálási válaszán keresztül történő élő felfedezés tartalmazhat `discoveryReconciliation` (pl. `GET /api/providers/{id}/models?refresh=true`): `providerModelCount`, `discoveredModelCount`, `excludedByPolicy` és `unusableModelCount`. A számlálók az élő upstream eredményt írják le, mielőtt a műszerfalszűrőket vagy imported/custom modelleket hozzáadnák. Az üres élő válasz még akkor is jelenthet számlálást, ha egy gyorsítótárban tárolt vagy beépített katalógus kerül visszaadásra tartalékként. A Cheaper Inference és az Inferbase jelenti az ismert szabályzati kizárásokat; más rendszerleíró adatbázis-elemzők a megfigyelt összesítésről számolnak be, anélkül, hogy kitalálták volna, hogy egy sor miért volt használhatatlan. A diagnosztika kimarad, ha az elemző nem tudja megállapítani a felfelé irányuló számlálást, vagy ha a lapozási korlát vagy az ismétlődő oldalak leállítják a felfedezést a vége előtt. A már letöltött modelleket továbbra is visszaküldik.
+
+Az operátorok `includeExcludedModelIds=true` kérhetnek az élő felderítési kérelemhez. Ez felügyeleti hitelesítést igényel, és csak a diagnosztikára alkalmas IDs modellt adja vissza, a szolgáltató hitelesítő adatait vagy a nyers választ nem. Ha az eredmény meghaladja a diagnosztikai határértéket, akkor `excludedModelIdsTruncated` is beállítja. Az alapértelmezett felfedezés, a modellszinkronizálás és `excludeHidden=true` vel végzett felfedezés nem tartalmazza a kizárt IDs.
+
+`GET /v1/models?includeGenerated=true` hozzáadja `omniroute_generated: "effort_variant"` a generált érvelési erőfeszítés álnevekhez, amelyek már láthatók a hívó számára. Az alapértelmezett OpenAI-kompatibilis katalógus változatlan.
 
 ## Szolgáltatói bővítményjegyzéke
 
@@ -691,7 +707,7 @@ Felsőbb szintű szolgáltatói szerződések: [hangeffektusok](https://elevenla
 | POST    | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenizált álnév                            |
 | POST    | `/api/v1/vscode/{token}/responses`        | OpenAI válaszok tokenizált alias                   |
 | POST    | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenizált álnév                            |
-| GET     | `/api/v1/vscode/{token}/api/tags`         | Ollama címkék tokenizált álnevet                   |
+| GET     | `/api/v1/vscode/{token}/api/tags`         | Ollama címkék tokenizált alias                     |
 
 Minden POST útvonal ugyanazt az alakzatot követi: `Bearer your-api-key` + Zod-validált JSON törzs (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` stb., lásd `src/shared/validation/schemas.ts`). A 4xx sémahiba esetén kerül visszaadásra.
 
@@ -740,7 +756,9 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 > **A szolgáltatói csomópontok újrarangsorolása:** `POST /v1/rerank` OpenAI-kompatibilis szolgáltatói csomópontokhoz is irányít (oMLX, vLLM, Infinity, TEI egy átjáró mögött, …), amelyek `<node-prefix>/<model>` címmel vannak ellátva. A visszahurkolt csomópontok (`localhost`, `127.0.0.1`, `172.16.0.0/12`) mindig jogosultak, és az operátor által a `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` -ben felsorolt gazdagépnevek is (pl. Docker/Compose szolgáltatásnév, például `http://reranker:8080/v1`; ezeket közvetlenül hívják meg, soha nem `HTTP(S)_PROXY` vagy a kapcsolat rögzített proxyján keresztül). Bármilyen más — LAN box vagy Tailscale peer — csomópont csak akkor használható, ha az operátor engedélyezi a `RERANK_REMOTE_PROVIDER_NODES` funkciójelzőt** és** a csomópont alap URL átadja a szolgáltató kimenő URL házirendjét (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). A memóriamotor rerank lépése ezt az útvonalat visszacsatoláson keresztül hívja meg, így ugyanaz a szabály szabályozza `rerankProviderModel` a memóriabeállításokban.
 >
-> **Helyi szerver alakzatok:** a csomópontot `<base>/v1/rerank`, 404-en pedig `<base>/rerank` ben hívják (Infinity, TEI). Az upstream törzs tartalmazza a Cohere/OpenAI helyesírást (`documents`, `return_documents`) és a TEI helyesírást (`texts`, `return_text`), és a felfelé irányuló válasz a Cohere borítékra normalizálódik: TEI bare `[{index, score, text}]`, `{results: [{index, score}]}` from the vékony ügyfélkapu, és back Vozqn-style `{results: [{index, relevance_score, document?}]}` `{data: [...]}` pontszám szerint rendezve és `top_n`-re korlátozva.
+> **Helyi szerver alakzatok:** a csomópontot `<base>/v1/rerank`, 404-en pedig `<base>/rerank` ben hívják (Infinity, TEI). Egy URL bázist, amelynek útja már `/rerank` ben vagy `/reranks` -ben végződik, — nevezzük, ha hozzáfűzi `/v1/rerank` akkor egy megduplázott útvonalat (`…/v1/reranks/v1/rerank`), amely 404s. A felfelé irányuló törzs tartalmazza a Cohere/OpenAI helyesírást (`documents`, `return_documents`) és a TEI helyesírást (`texts`, `return_text`), és az upstream válasz a Cohere borítékra normalizálódik: TEI csupasz `[{index, score, text}]`, `{results: [{index, score}]}` from the vékony Vozqt-sty, és a vékony Vozqt-styly, és a back `{data: [...]}` `{results: [{index, relevance_score, document?}]}`, pontszám szerint rendezve, és `top_n`-re korlátozva.
+
+<!-- -->
 
 > **Szolgáltató-csomópont felfedezés:** Az OpenAI-kompatibilis szolgáltatói csomóponton lévő modellek `GET /v1/models` ban jelennek meg a csomópont előtag alatt. Azok a sorok, amelyek nem hordoznak végponti metaadatokat (jellemzően a helyi `/v1/models` listákra), öröklik a csomópont `apiType`, így a `embeddings` csomópont modelljei `type: "embedding"`, a `rerank` csomópont modelljei pedig `type: "rerank"` ahelyett, hogy alapértelmezetten csevegnének; a szinkronizált vagy manuálisan hozzáadott sorban lévő explicit `supportedEndpoints` továbbra is elsőbbséget élvez.
 
@@ -748,7 +766,7 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 A döntési modellek szöveg generálása helyett kalibrált valószínűségekkel válaszolnak a gépelt kérdésekre. Ezek soha nem chatmodellek, és a két vezetékes formátumot soha nem fordítják le egymásra:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter határozatok, Cloudflare Workers AI, helyi Ollama, Nace, Liquid AI, LunaRoute). A Nace `nace/drex-max-v1.2` és `nace/drex-max-finance` szolgálja ki. A folyékony AI döntési modellek a `liquid/` előtagot használják (például `liquid/d1.2`), LunaRoute pedig `lunaroute/clef-flash` és `lunaroute/djev` kifejezéseket szolgálja ki (`lr/` is működik). Mindegyik a saját kapcsolatának API kulcsát használja.
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter határozatok, Cloudflare Dolgozók AI, helyi Ollama, Nace, Liquid AI, LunaRoute, EU-Jev, AI SENSE, helyi Laya). A Nace `nace/drex-max-v1.2` és `nace/drex-max-finance` szolgálja fel. A folyékony AI döntési modellek a `liquid/` előtagot használják (például `liquid/d1.2`), LunaRoute pedig `lunaroute/clef-flash` és `lunaroute/djev` szolgálja ki (`lr/` is működik). Az EU-Jev `eu-jev/eu-jeff-latest`, AI SENSE `aisenseapi/clef`, `aisenseapi/nimble` és `aisenseapi/tev1`, a Laya-szerver pedig `laya/english`, `laya/multilingual` és `laya/typed-decisions` szolgálja ki. Mindegyik a saját kapcsolatának API kulcsát használja; AI SENSE és a Laya kulcs nélkül is működik.
 - `POST /v1/decisions` — natív OpenAI döntések `{ model, input, questions: [...] }`, `openai` kapcsolat szolgálja ki. A modell `openai/gpt-6-luna` (a csupasz `gpt-6-luna` is működik). A válaszok kérdéses sorrendben, érintetlenül érkeznek vissza.
 - `GET /v1/systemone/models` — egy katalógus mindkét típusból; minden sor elnevezi a saját `api_format` (`systemone` vagy `decisions`). `limit` / `after` oldal a végső lista. A `X-OmniRoute-Catalog-Status` fejléc `complete`, `partial` vagy `unavailable` (503) szöveget tartalmaz.
 
@@ -783,11 +801,11 @@ OpenAI kapcsolat esetén OmniRoute `persistent_mode: true` `reasoning.experiment
 
 Ha a választ az azonosítója alapján szeretné követni, hozza létre azt `background: true` val és streamelés nélkül. A Codex app-szerveren ehhez állandó módra is szükség van. A streamelt válaszokat nem követi nyomon, ezért ezek az útvonalak 404-et adnak vissza értük. OpenAI esetén használjon kapcsolatot az alapértelmezett URL alapértékkel és egy olyan katalógusmodellt, amely támogatja a API válaszokat: egy kérés, amelyet OmniRoute a Chat Completions-en keresztül kell elküldenie, elveszti `background` és az eredeti hívásban fejeződik be.
 
-- `GET /v1/responses/{id}` visszaadja jelenlegi állapotát. A Codex -alkalmazás-szerver kör kimenete csak addig érhető el, amíg az azt elindító OmniRoute folyamat továbbra is megtartja a kört, akár 24 órán keresztül a vége után; újraindítás után az állapot üres kimenettel tér vissza. Ha a kérésnaplózás ki van kapcsolva a API kulcsnál, `output` mindig üres.
+- `GET /v1/responses/{id}` visszaadja jelenlegi állapotát. A Codex -alkalmazás-szerver kör kimenete csak addig érhető el, amíg az azt elindító OmniRoute folyamat továbbra is megtartja a kört, legfeljebb 24 óráig a vége után; újraindítás után az állapot üres kimenettel tér vissza. Ha a kérésnaplózás ki van kapcsolva a API kulcsnál, `output` mindig üres.
 - `POST /v1/responses/{id}/cancel` törli.
 - `POST /v1/responses/{id}/steer` `{ "input": "..." }` -vel új utasításokat küld egy futó Codex alkalmazás-szerver körnek. OpenAI kapcsolatok 400-at adnak vissza (`persistent_steering_unsupported`).
 
-A API gomb csak az általa létrehozott válaszokat tudja olvasni, törölni vagy irányítani; minden más azonosító 404-et ad vissza. A hívások a választ létrehozó kapcsolathoz mennek, és soha nem esnek át másik fiókra. OmniRoute ezekhez a válaszokhoz az útválasztási metaadatokat tárolja, nem a promptot, a kimenetet vagy a hitelesítő adatokat.
+A API billentyű csak az általa létrehozott válaszokat tudja olvasni, törölni vagy irányítani; minden más azonosító 404-et ad vissza. A hívások a választ létrehozó kapcsolathoz mennek, és soha nem esnek át másik fiókra. OmniRoute ezekhez a válaszokhoz az útválasztási metaadatokat tárolja, nem a promptot, a kimenetet vagy a hitelesítő adatokat.
 
 ### Dedikált szolgáltatói útvonalak
 
@@ -913,47 +931,23 @@ A költségelszámolás a `costPerQuery` lapos nyilvántartás, kivéve az Exa-t
 
 ## Web Fetch API
 
-Tartalom kinyerése egy URL-címről egy konfigurált webes lekérési szolgáltatón
-keresztül (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Tartalmak kibontása a URL ból egy konfigurált weblekérés szolgáltatón keresztül (Firecrawl, Jina Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract, Keenable Fetch, DeepSeek Fetch, AI/ML API, fastCRW Scrapecra).
 
-A Parallel Extract (`parallel-search`, ugyanazzal az API-kulccsal, mint a Parallel Search)
-csak Markdown-formátumot ad vissza — bármely más `format` érték `400` hibát eredményez
-—, és a tartalmat 100 000 karakterben korlátozza. Ha a céloldal maga nem nyerhető ki,
-a upstream szolgáltató ezt HTTP 200-as válaszon belül jelzi; az OmniRoute ezt `422`-ként,
-rögzített üzenettel továbbítja.
+A Párhuzamos kivonat (`parallel-search`, ugyanaz API billentyű, mint a Párhuzamos keresésnél) csak a Markdown billentyűt adja vissza — Bármely más `format` egy `400` —, és 100 000 karakternél nagybetűs tartalommal rendelkezik. Ha maga a céloldal nem bontható ki, az upstream jelenti azt egy HTTP 200-ban; OmniRoute ezt rögzített üzenettel rendelkező `422` -ként jeleníti meg.
 
-A Keenable Fetch (`keenable-search`) szintén csak Markdown-formátumot ad vissza
-(bármely más `format` érték `400` hibát eredményez), és a tartalmat 100 000 karakterben
-korlátozza. Kulcs nélkül is működik: egy kapcsolat nélküli, kifejezetten
-`provider: "keenable-search"` értéket használó kérés a Keenable kulcs nélküli végpontját
-használja (IP-címenkénti sebességkorlátozással). A konfigurált kulcs csak ezeket a
-korlátozásokat oldja fel; az automatikus kiválasztás csak konfigurált kulcs esetén
-használja a Keenable szolgáltatást.
+A Keenable Fetch (`keenable-search`) is csak a Markdown értéket adja vissza (bármely más `format` egy `400`), és a tartalmat 100 000 karakterre korlátozza. Kulcs nélkül működik: a kapcsolat nélküli explicit `provider: "keenable-search"` kérés a Keenable kulcs nélküli végpontját használja (IP-nkénti sebességkorlátozás). A konfigurált kulcs csak ezeket a határokat emeli fel; Az automatikus kiválasztás csak akkor használja a Keenable-t, ha egy kulcs konfigurálva van.
 
-| Method | Path            | Description                                                            |
-| ------ | --------------- | ---------------------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | URL lekérése/kaparása — a törzs validálását a `v1WebFetchSchema` végzi |
+| Módszer | Útvonal         | Leírás                                                                |
+| ------- | --------------- | --------------------------------------------------------------------- |
+| POST    | `/v1/web/fetch` | Fetch/scrape egy URL — törzs, amelyet `v1WebFetchSchema` hitelesített |
 
-**Hitelesítés:** Bearer API-kulcs (`extractApiKey` + `isValidApiKey`). A szabályzat
-érvényesítését az `enforceApiKeyPolicy` végzi.
+**Auth:** Tartó API kulcs (`extractApiKey` + `isValidApiKey`). Az irányelv `enforceApiKeyPolicy` keresztül érvényesítve.
 
-A megnevezett kombinációk a [`model` útválasztási szerződését](#named-searchfetch-combinations)
-használják, miközben megőrzik a lekérésre jellemző beállításokat és válaszokat.
+Az elnevezett kombinációk a fenti [`model` útválasztási szerződést](#named-searchfetch-combinations) használják, megőrizve a lekérésre jellemző opciókat és válaszokat.
 
-**Kvótafigyelő tartalék megoldás (#8297):** ha sem `provider`, sem `model` nincs megadva,
-a készlet (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) rögzített prioritási sorrendben (fill-first) kerül
-bejárásra — a sebességkorlátozás alatt álló, de konfigurált szolgáltatót a rendszer átugorja
-ahelyett, hogy rövidre zárná a kérést, a próbálkozásra jogosult/kvótakimerülési upstream hiba
-(mindig a HTTP 429; a 402/403 a Firecrawl/Tavily/TinyFish kvóta jellegű ingyenes csomagjai
-esetén — a Jina Reader esetén nem, és egyszerű, hibás kérésre utaló 400 esetén soha) pedig
-a kérés időpontjában továbbhalad a következő, még nem próbált, hitelesített szolgáltatóhoz.
-Amikor a készlet minden szolgáltatója kimerült, a végpont egyetlen `429` választ ad vissza
-(`Retry-After` fejléccel) a korábbi általános `400` helyett. Ha kifejezetten egy `provider`
-értéket kérnek, nincs csendes tartalék megoldás — a sebességkorlátozás alatt álló vagy hibát
-adó kifejezett szolgáltató a saját hibáját adja vissza (`429`, ha sebességkorlátozás történt,
-ellenkező esetben az upstream állapotkódját).
+**Kvóta-tudatos tartalék (#8297):** ha sem `provider` sem `model` nincs megadva, a pool (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` → `nimble-search` → `parallel-search` → `keenable-search` → `deepseek-search` → `aimlapi` válasz csak — → `outcrawl` `fastcrw` `context7` de konfigurált szolgáltató kimarad a kérés rövidre zárása helyett, és egy retryable/quota upstream meghibásodás (HTTP 429 mindig; 402/403 Firecrawl/Tavily/TinyFish kvóta-stílusú ingyenes rétegekhez, és soha nem rossz40 — kérés esetén) a kérés időpontjában a következő ki nem próbált hitelesítő adatokkal rendelkező szolgáltatóhoz esik. Amikor a készlet minden szolgáltatója kimerült, a végpont egyetlen `429` ad vissza ( `Retry-After` fejléccel) a korábbi általános `400` helyett. Ha kifejezett `provider` kérünk, akkor van** nem** csendes tartalék — egy sebességkorlátozott vagy hibás explicit szolgáltató saját hibáját fedi fel (`429`, ha sebességkorlátozott, ellenkező esetben az upstream állapot).
+
+---
 
 ## WebSocket-streamelés
 
@@ -1275,7 +1269,7 @@ synced/imported modelleknél `PUT /api/provider-models` elfogadja `provider`, `m
 
 Egy kompatibilis szolgáltatói csomóponton az írási útvonalak (`POST`, `PUT`, `PATCH`, `DELETE` és `/api/provider-models/validate-and-add`) a modellazonosítót csupasz upstream azonosítóként tárolják: egy előtaggal ellátott listából beillesztett azonosító esetén a csomópont saját előtagjának bármely vezető verem összeomlott, és a válaszok a tárolt azonosítót visszhangozzák. A kanonikus szolgáltatók vágott azonosítóit (pl. `nvidia/nemotron-…`) a rendszer szó szerint tárolja. `/v1/models` soha nem ad ki halmozott `<prefix>/<prefix>/<model>` azonosítót.
 
-Az egyéni csevegés befejezési csomópontjai az explicit indoklási leiratkozásokat igazítják az upstream háttérrendszerhez. A sikeres kapcsolódási teszt automatikusan kiválasztja a chat-sablon vezérlőket minden olyan pontos ID modellhez, amelynek `/models` bejegyzése felismert `owned_by` értéket igazol: `vllm`, `sglang` vagy `llamacpp`. Az átlátszó OpenAI-kompatibilis burkolók megőrizhetik az eredeti modellbejegyzést egy beágyazott `openai` objektumon belül; az észlelés legfeljebb három ilyen borítékot követ. A hiányzó, ismeretlen vagy ütköző tulajdonjoggal rendelkező modellek megtartják a szokásos OpenAI viselkedést. Az észlelés újra felhasználja a meglévő katalóguskérelmet, nem hoz létre befejezési jogkivonatokat, és a kapcsolat végpontjának megváltozásakor érvénytelenné válik.
+Az egyéni csevegés befejezési csomópontjai az explicit indoklási leiratkozásokat igazítják az upstream háttérrendszerhez. A sikeres kapcsolódási teszt automatikusan kiválasztja a chat-sablon vezérlőket minden olyan pontos ID modellhez, amelynek `/models` bejegyzése felismert `owned_by` értéket igazol: `vllm`, `sglang` vagy `llamacpp`. Az átlátszó OpenAI-kompatibilis burkolók megőrizhetik az eredeti modellbejegyzést egy beágyazott `openai` objektumon belül; az észlelés legfeljebb három ilyen borítékot követ. A hiányzó, ismeretlen vagy ütköző tulajdonjoggal rendelkező modellek megtartják a szokásos OpenAI viselkedést. Az észlelés újra felhasználja a meglévő katalóguskérelmet, nem hoz létre befejezési jogkivonatokat, és érvénytelenítésre kerül, ha a kapcsolat végpontja megváltozik.
 
 Egy olyan háttérrendszer viselkedésének rögzítéséhez, amely nem teszi közzé ezeket a metaadatokat, használja a meglévő API részleges szolgáltatói frissítést:
 
@@ -1299,14 +1293,14 @@ Claude kód automatikus módú osztályozója az alapértelmezett natív gondolk
 
 ### Routing & Config
 
-| Végpont               | Módszer   | Leírás                                    |
-| --------------------- | --------- | ----------------------------------------- |
-| `/api/models`         | GET/PUT   | Modelllista / alias frissítése            |
-| `/api/models/alias`   | GET/POST  | Modellálnevek                             |
-| `/api/models/catalog` | GET       | Minden modell szolgáltató szerint + típus |
-| `/api/combos*`        | Különféle | Kombinált menedzsment                     |
-| `/api/keys*`          | Különféle | API kulcskezelés                          |
-| `/api/pricing`        | GET       | Modell árképzés                           |
+| Végpont               | Módszer        | Leírás                                    |
+| --------------------- | -------------- | ----------------------------------------- |
+| `/api/models`         | GET/PUT        | Modelllista / alias frissítése            |
+| `/api/models/alias`   | GET/PUT/DELETE | Modell álnevek                            |
+| `/api/models/catalog` | GET            | Minden modell szolgáltató szerint + típus |
+| `/api/combos*`        | Különféle      | Kombinált menedzsment                     |
+| `/api/keys*`          | Különféle      | API kulcskezelés                          |
+| `/api/pricing`        | GET            | Modell árképzés                           |
 
 #### Modell határ eredet
 
@@ -1341,37 +1335,37 @@ Megvalósítás: `getResolvedModelCapabilitiesWithLimitSources()` `src/lib/model
 
 `PATCH /api/keys/{id}` frissíti a meglévő kulcsok engedélyeit. Mint minden `/api/keys*` útvonalnak, ehhez felügyeleti jogosultságra van szüksége (lásd: [Kezelői hitelesítés](../guides/MANAGEMENT-AUTH.md) ), nem pedig következtetési kulcsra. Csak a módosítani kívánt mezőket küldje el; az egyik kérést sem utasítja el `No valid fields to update`. Az elfogadott mezőket `updateKeyPermissionsSchema` határozza meg `src/shared/validation/schemas/keys.ts`-ben.
 
-| Mező                                        | Írja be                                                                      | Megjegyzések                                                                                                                                                                                                                                                                          |
-| ------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | karakterlánc, 1-200 karakter                                                 |                                                                                                                                                                                                                                                                                       |
-| `isActive`                                  | logikai érték                                                                |                                                                                                                                                                                                                                                                                       |
-| `isBanned`                                  | logikai érték                                                                |                                                                                                                                                                                                                                                                                       |
-| `expiresAt`                                 | ISO 8601 datetime vagy `null`                                                | `null` törli a lejáratot                                                                                                                                                                                                                                                              |
-| `modelAccessMode`                           | `all` \| `restricted`                                                        | `allowedModels` üresnek kell lennie, ha a mód `all`                                                                                                                                                                                                                                   |
-| `allowedModels`, `blockedModels`            | karakterláncok tömbje, 1000-ig                                               |                                                                                                                                                                                                                                                                                       |
-| `allowedCombos`                             | karakterláncok tömbje, legfeljebb 500                                        | Kapuk, amelyek kombinációit a kulcs hívhatja; a közvetlen modelleket a `modelAccessMode` / `allowedModels` szabályozza. A csevegési végpontokon kívül a modell-kombó leképezés nem mentesít egy modellt `allowedModels` alól                                                          |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                        | `allowedConnections` nem lehet üres, ha `restricted` és üres, ha `all`                                                                                                                                                                                                                |
-| `allowedConnections`                        | UUIDs tömb, 100-ig                                                           |                                                                                                                                                                                                                                                                                       |
-| `allowAutoCombos`                           | logikai érték                                                                | `false` ezzel a kulccsal elutasítja `auto/*` modellekre vonatkozó kéréseket; olyan kulcsok engedélyezettek, amelyek soha nem állítják be                                                                                                                                              |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                                | Mit jelenít meg `GET /v1/models` ehhez a kulcshoz (csak kombók, csak modellek vagy mindkettő); ez nem változtat azon, hogy a kulcs mit hívhat                                                                                                                                         |
-| `forcedModel`                               | legfeljebb 300 karakter hosszúságú karakterlánc vagy `null`                  | A csevegési kérelmeket erre model/combo irányítja `X-Route-Model` és `body.model` felett; a kulcs korlátai továbbra is érvényesek                                                                                                                                                     |
-| `noLog`, `autoResolve`                      | logikai érték                                                                |                                                                                                                                                                                                                                                                                       |
-| `throttleDelayMs`                           | egész szám, 0-300000                                                         |                                                                                                                                                                                                                                                                                       |
-| `maxSessions`                               | egész szám, 0-10000                                                          |                                                                                                                                                                                                                                                                                       |
-| `rateLimits`                                | `{ limit, window }` (pozitív egész számok, legfeljebb 50) vagy `null` tömbje | `null` tisztázza a határokat                                                                                                                                                                                                                                                          |
-| `accessSchedule`                            | ütemezési objektum vagy `null`                                               | `null` törli a menetrendet                                                                                                                                                                                                                                                            |
-| `scopes`                                    | karakterláncok tömbje, legfeljebb 32                                         |                                                                                                                                                                                                                                                                                       |
-| `allowedEndpoints`                          | karakterláncok tömbje, legfeljebb 20                                         |                                                                                                                                                                                                                                                                                       |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                           |                                                                                                                                                                                                                                                                                       |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                         | Lásd: [Kulcsonkénti gyorsítótár megkerülése](#per-key-cache-bypass)                                                                                                                                                                                                                   |
-| `compressionEnabled`                        | logikai érték                                                                |                                                                                                                                                                                                                                                                                       |
-| `codexServiceMode`                          | az egyik Codex szolgáltatási mód                                             |                                                                                                                                                                                                                                                                                       |
-| `disableNonPublicModels`                    | logikai érték                                                                |                                                                                                                                                                                                                                                                                       |
-| `allowUsageCommand`                         | logikai érték                                                                |                                                                                                                                                                                                                                                                                       |
-| `usageLimitEnabled`                         | logikai érték                                                                |                                                                                                                                                                                                                                                                                       |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | szám >= 0 vagy `null`                                                        |                                                                                                                                                                                                                                                                                       |
-| `fiveHourUsageLimitUsd`                     | szám >= 0 vagy `null`                                                        | Gördülő 5 órás USD költségvetés, a napi és heti korlátokhoz hasonlóan (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) érvényesítve. `retry-after` az, amikor a legrégebbi költés az ablakban elévül, ami miatt a korlátot jóval meghaladó kulcs továbbra is blokkolva maradhat. |
-| `chaosModeEnabled`                          | logikai érték                                                                |                                                                                                                                                                                                                                                                                       |
+| Mező                                        | Írja be                                                                      | Megjegyzések                                                                                                                                                                                                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                                      | karakterlánc, 1-200 karakter                                                 |                                                                                                                                                                                                                                                                                            |
+| `isActive`                                  | logikai érték                                                                |                                                                                                                                                                                                                                                                                            |
+| `isBanned`                                  | logikai érték                                                                |                                                                                                                                                                                                                                                                                            |
+| `expiresAt`                                 | ISO 8601 datetime vagy `null`                                                | `null` törli a lejáratot                                                                                                                                                                                                                                                                   |
+| `modelAccessMode`                           | `all` \| `restricted`                                                        | `allowedModels` üresnek kell lennie, ha a mód `all`                                                                                                                                                                                                                                        |
+| `allowedModels`, `blockedModels`            | karakterláncok tömbje, 1000-ig                                               |                                                                                                                                                                                                                                                                                            |
+| `allowedCombos`                             | karakterláncok tömbje, legfeljebb 500                                        | Kapuk, amelyek kombinációit a kulcs hívhatja; a közvetlen modelleket a `modelAccessMode` / `allowedModels` szabályozza. A csevegési végpontokon kívül a modell-kombó leképezés nem mentesít egy modellt `allowedModels` alól                                                               |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                        | `allowedConnections` nem lehet üres, ha `restricted` és üres, ha `all`                                                                                                                                                                                                                     |
+| `allowedConnections`                        | UUIDs tömb, 100-ig                                                           |                                                                                                                                                                                                                                                                                            |
+| `allowAutoCombos`                           | logikai érték                                                                | `false` ezzel a kulccsal elutasítja `auto/*` modellekre vonatkozó kéréseket; olyan kulcsok engedélyezettek, amelyek soha nem állítják be                                                                                                                                                   |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                                | Mit jelenít meg `GET /v1/models` ehhez a kulcshoz (csak kombók, csak modellek vagy mindkettő); ez nem változtat azon, hogy a kulcs mit hívhat                                                                                                                                              |
+| `forcedModel`                               | legfeljebb 300 karakter hosszúságú karakterlánc vagy `null`                  | A csevegési kéréseket erre model/combo irányítja `X-Route-Model` és `body.model` felett; a kulcs korlátai továbbra is érvényesek                                                                                                                                                           |
+| `noLog`, `autoResolve`                      | logikai érték                                                                |                                                                                                                                                                                                                                                                                            |
+| `throttleDelayMs`                           | egész szám, 0-300000                                                         |                                                                                                                                                                                                                                                                                            |
+| `maxSessions`                               | egész szám, 0-10000                                                          |                                                                                                                                                                                                                                                                                            |
+| `rateLimits`                                | `{ limit, window }` (pozitív egész számok, legfeljebb 50) vagy `null` tömbje | `null` tisztázza a határokat                                                                                                                                                                                                                                                               |
+| `accessSchedule`                            | ütemezési objektum vagy `null`                                               | `null` törli a menetrendet                                                                                                                                                                                                                                                                 |
+| `scopes`                                    | karakterláncok tömbje, legfeljebb 32                                         |                                                                                                                                                                                                                                                                                            |
+| `allowedEndpoints`                          | karakterláncok tömbje, legfeljebb 20                                         |                                                                                                                                                                                                                                                                                            |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                           |                                                                                                                                                                                                                                                                                            |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                         | Lásd: [Kulcsonkénti gyorsítótár megkerülése](#per-key-cache-bypass)                                                                                                                                                                                                                        |
+| `compressionEnabled`                        | logikai érték                                                                |                                                                                                                                                                                                                                                                                            |
+| `codexServiceMode`                          | az egyik Codex szolgáltatási mód                                             |                                                                                                                                                                                                                                                                                            |
+| `disableNonPublicModels`                    | logikai érték                                                                |                                                                                                                                                                                                                                                                                            |
+| `allowUsageCommand`                         | logikai érték                                                                |                                                                                                                                                                                                                                                                                            |
+| `usageLimitEnabled`                         | logikai érték                                                                |                                                                                                                                                                                                                                                                                            |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | szám >= 0 vagy `null`                                                        |                                                                                                                                                                                                                                                                                            |
+| `fiveHourUsageLimitUsd`                     | szám >= 0 vagy `null`                                                        | Gördülő 5 órás USD költségvetés, a napi és heti limitekhez hasonlóan (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) érvényesítve. `retry-after` az az idő, amikor a legrégebbi költés az ablakban lejár, ami miatt a korlátot jóval meghaladó kulcs továbbra is blokkolva maradhat. |
+| `chaosModeEnabled`                          | logikai érték                                                                |                                                                                                                                                                                                                                                                                            |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1424,7 +1418,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 A felügyeleti állapotra adott válasz tartalmazza `resourcePressure` az őr súlyosságával és indokával, a legutóbbi mintavételezett memóriaarányokat és PSI `avg10` értékeket, a tartós mintavételezést és az effektív küszöbértékeket.
 
-### Videókockák lefúrása
+### Videó képkocka lefúrása
 
 `GET /api/v1/video-bridge/drilldown` beolvas egy bérlőhöz kötött átlátszatlan leírót, amely `x-omniroute-video-drilldown` ben kapott vissza egy kifejezetten jóváhagyott Video Bridge kérés után. Mind az olvasáshoz, mind `DELETE` mindig érvényes API kulcsra és az operátor független `modalityBridgeVideoDrilldownRemoteEnabled` engedélyére van szükség. A termelés megtartásához emellett `modalityBridgeVideoDrilldownEnabled` és szigorú alkatrészenkénti `drilldown: true` is szükséges. Ha a kulcsnak nincs üres végpont-engedélyezőlistája, akkor `video` is tartalmaznia kell GET és DELETE esetében, függetlenül attól, hogy a hívó `/v1` vagy `/api/v1` használja.
 
@@ -1434,16 +1428,16 @@ GET lekérdezés: kötelező `handle`; opcionális `variant` (`preview`, `standa
 
 ### Biztonsági mentés és Export/Import
 
-| Végpont                     | Módszer | Leírás                                                                                    |
-| --------------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET     | Sorolja fel az elérhető biztonsági másolatokat                                            |
-| `/api/db-backups`           | PUT     | Készítsen manuális biztonsági mentést                                                     |
-| `/api/db-backups`           | POST    | Visszaállítás egy adott biztonsági másolatból                                             |
-| `/api/db-backups`           | PATCH   | Biztonsági mentés megőrzési beállításainak mentése (csak kezelő számára)                  |
-| `/api/db-backups`           | DELETE  | A tárolt biztonsági másolatok visszavágása a megőrzési beállításokra (csak kezelő)        |
-| `/api/db-backups/export`    | GET     | Adatbázis letöltése .sqlite fájlként                                                      |
-| `/api/db-backups/import`    | POST    | Töltsön fel .sqlite fájlt az adatbázis lecseréléséhez (csak `?dryRun=true` érvényesítése) |
-| `/api/db-backups/exportAll` | GET     | Töltse le a teljes biztonsági másolatot .tar.gz archívumként                              |
+| Végpont                     | Módszer | Leírás                                                                                       |
+| --------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET     | Sorolja fel az elérhető biztonsági másolatokat                                               |
+| `/api/db-backups`           | PUT     | Készítsen manuális biztonsági mentést                                                        |
+| `/api/db-backups`           | POST    | Visszaállítás egy adott biztonsági másolatból                                                |
+| `/api/db-backups`           | PATCH   | Biztonsági mentés megőrzési beállításainak mentése (csak kezelő számára)                     |
+| `/api/db-backups`           | DELETE  | A tárolt biztonsági másolatok visszavágása a megőrzési beállításokra (csak a kezelő számára) |
+| `/api/db-backups/export`    | GET     | Adatbázis letöltése .sqlite fájlként                                                         |
+| `/api/db-backups/import`    | POST    | Töltsön fel .sqlite fájlt az adatbázis lecseréléséhez (csak `?dryRun=true` érvényesítése)    |
+| `/api/db-backups/exportAll` | GET     | Töltse le a teljes biztonsági másolatot .tar.gz archívumként                                 |
 
 `/api/db-backups/export`, `/api/db-backups/exportAll` és `/api/settings/export-json` minden tárolt hitelesítő adatot kiosztanak, ezért szükség van a műszerfali munkamenetre vagy a helyi CLI (vagy letiltva a bejelentkezést). A tetszőleges hatókörű API kulcsok és `oma_` hozzáférési tokenek `403` kapnak. A visszaállítások ugyanazt a határt követik: `POST /api/db-backups/import` (beleértve `dryRun=true` ), `POST /api/db-backups` (helyreállítás azonosító alapján) és `POST /api/settings/import-json` lecseréli az élő adatbázist vagy a beállításokat, így a gép hitelesítő adatai is megkapják `403` ; `omniroute sync import` elküldi a helyi CLI hitelesítő adatokat. Így tesz `DELETE /api/db-backups` (mentett biztonsági másolatok metszése) és `PATCH /api/db-backups` (megőrzési beállítások: a megmaradt értékek hajtják végre az automatikus metszést minden mentés után). A listázás (`GET`) és a kézi biztonsági mentés (`PUT`) létrehozása megőrzi a szokásos felügyeleti hitelesítést.
 
@@ -1511,9 +1505,9 @@ GET válasz tartalmazza `agents[]` (azonosító, név, bináris, verzió, telep�
 
 ### Irányelvek
 
-| Végpont         | Módszer         | Leírás                           |
-| --------------- | --------------- | -------------------------------- |
-| `/api/policies` | GET/POST/DELETE | Útválasztási házirendek kezelése |
+| Végpont         | Módszer  | Leírás                                                                                                                              |
+| --------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/policies` | GET/POST | A sikertelen próbálkozások (GET) vagy a zárolás feloldása (POST `{action: "unlock", identifier}`) által kizárt azonosítók listázása |
 
 ### Megfelelés
 
@@ -1596,7 +1590,7 @@ A csatornamodellt (`latest` = v3 a 4.0 GA ig, `next` = rc, `nightly` = `develop`
 
 ---
 
-## Hangátirat készítése
+## Hang átírása
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1604,35 +1598,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Hangfájlok átírása bármely konfigurált STT-szolgáltató használatával. Az első útvonalszegmens
-a natív szolgáltatót választja ki (`openai/…`, `deepgram/…`). Azok az átjárók, amelyek
-egy másik gyártó modelljét teszik elérhetővé, minősített azonosítót használnak
-(`openrouter/deepgram/nova-3`).
+Írjon át hangfájlokat bármely konfigurált STT szolgáltató segítségével. Az első útvonalszegmens kiválasztja a natív szolgáltatót (`openai/…`, `deepgram/…`). Azok az átjárók, amelyek egy másik szállító modelljét újraexportálják, minősített azonosítót (`openrouter/deepgram/nova-3`) használnak.
 
-Válassza a **Codex Transcribe (OAuth)** lehetőséget a **Beszédből szöveg** lapon, vagy küldje a
-`model=cx/transcribe` értéket (a `codex/transcribe` szintén működik). Az OmniRoute újra felhasználja
-a meglévő Codex OAuth-kapcsolatot, és a felvételt elküldi a ChatGPT belső átírási végpontjára.
+Válassza ki**Codex átírás (OAuth)** a** Beszéd szöveggé** fület, vagy küldje el `model=cx/transcribe` (`codex/transcribe` is működik). OmniRoute újrafelhasznál egy meglévő Codex OAuth kapcsolatot, és elküldi a felvételt a ChatGPT belső átírási végpontjára.
 
-> **Nem hivatalos végpont.** Ez nem dokumentált OpenAI API. A hanganyagot az OpenAI a
-> Codex OAuth-fiók alatt kapja meg (a kapcsolat konfigurált proxyján keresztül), és a
-> végpont előzetes értesítés nélkül megváltozhat vagy megszűnhet. Ez kizárólag modell alapján
-> engedélyezhető: a `cx/transcribe` soha nem kerül automatikusan kiválasztásra. Csak olyan
-> hanganyaggal használja, amelynek OpenAI részére történő elküldésére jogosult.
+> **Nem hivatalos végpont.** Ez nem egy dokumentált OpenAI API. A hang OpenAI be kerül a Codex OAuth fiók alatt (a kapcsolat konfigurált proxyján keresztül), és a végpont értesítés nélkül megváltozhat vagy leállhat. Csak modellenként választható: `cx/transcribe` soha nem kerül automatikusan kiválasztásra. Csak olyan hanghoz használja, amelyet jogosult a OpenAI be küldeni.
 
-Ez a modell legfeljebb 25 MiB méretű és 120 másodperc hosszúságú, többrészes `file` fájlt fogad el. Az opcionális
-`response_format` értéke `json` (alapértelmezés szerint, egy `text` mezővel) vagy `text` lehet. A nyelv,
-a promptok, az időbélyegek és a feliratformátumok nem támogatottak. Az FFmpeg helyben monó, 16 kHz-es
-PCM16 WAV formátumra alakítja a hangot. Az FFmpeg-nek szerepelnie kell a `PATH` változóban: az alapértelmezett Docker
--lemezkép nem tartalmazza, ezért a létrehozást a `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` paraméterrel végezze.
-FFmpeg nélkül a kérés 503-as hibával meghiúsul.
+Ez a modell többrészes `file` fogad 25 MiB és 120 másodpercig. Az opcionális `response_format` `json` (alapértelmezett, `text` mezővel) vagy `text`. A nyelv, az üzenetek, az időbélyegek és a feliratformátumok nem támogatottak. FFmpeg a hangot helyileg monóvá alakítja 16 kHz PCM16 WAV. FFmpeg `PATH` kell lennie: az alapértelmezett Docker kép nem tartalmazza, ezért építsd `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` nel. FFmpeg nélkül a kérés 503-mal meghiúsul.
 
-**Kérés:**
+**Kér:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Válasz:**
@@ -1640,27 +1620,19 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Példa modellazonosítók:** `openai/whisper-1` (OpenAI-kulcs szükséges),
-`openrouter/deepgram/nova-3` (OpenRouter-kulcs szükséges),
-`deepgram/nova-3` (natív Deepgram-kulcs szükséges). A pusztán
-`deepgram/nova-3` modellazonosítóval küldött kérés **nem** használja az OpenRoutert.
+**Példa modellazonosítókra:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Az előtag kiválasztja a szolgáltatót. Ha az adott szolgáltatónak nincs kulcsa, a kérés az első csatlakoztatott szolgáltatóhoz érkezik, amelyik felsorolja ugyanazt a modellt, és amelyet API kulcs nem blokkol, így `deepgram/nova-3` átmegy OpenRouter, ha csak OpenRouter van kulcsa. Az egyéni szolgáltató hangja az adott szolgáltatónál marad.
 
 **Támogatott formátumok:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** fájlalapú átírás a Gemini Live
-WebSocketen keresztül (Gemini API-kulcs szükséges). A feltöltött fájlt az `ffmpeg`
-16 kHz-es monó PCM-re alakítja (ennek szerepelnie kell a `PATH` változóban, kivéve, ha a fájl már
-16 kHz-es monó PCM WAV), majd az adatfolyamot továbbítja a munkamenetnek, és a véglegesített szöveget
-`{ "text": "..." }` formában adja vissza. Az opcionális `language` és `prompt` űrlapmezők továbbításra kerülnek.
-Korlátok: a 25 MiB-nál nagyobb feltöltések vagy a 10 percnél hosszabb dekódolt hanganyagok esetén
-`413`-as válasz érkezik; ha az átalakítás 60 másodpercnél tovább fut, a folyamat leáll, és
-`504`-es válasz érkezik. Az API-kulcs csak az `x-goog-api-key` fejlécben kerül elküldésre, a WebSocket URL-jében soha.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** használja a `json` formátumot a `gpt-transcribe`. Ismétlődő `languages[]` és `keywords[]` űrlapmezőket igényel; egyetlen `language` `languages[]` néven továbbítódik. `verbose_json`, `srt` vagy `vtt` időbélyegek esetén használja `whisper-1`, amelyet OpenAI 2027-02-26-án `/v1/audio/translations`-val együtt leállít.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** fájlmódú átírás a Gemini Live WebSocket keresztül ( Gemini API kulcs szükséges). A feltöltés 16 kHz mono PCM formátumúvá konvertálódik `ffmpeg` vel ( `PATH`-n kell lennie, kivéve, ha a fájl már 16 kHz mono PCM WAV), streamelésre kerül a munkamenetbe, és a véglegesített szöveg `{ "text": "..." }`-ként jelenik meg. Az opcionális `language` és `prompt` űrlapmezők továbbításra kerülnek. Korlátok: 25 MiB feletti feltöltések vagy 10 percnél hosszabb dekódolt hang válasz `413`; a 60 másodpercnél tovább tartó konverzió megszakad, és `504` választ ad. A API kulcs csak a `x-goog-api-key` fejlécben kerül elküldésre, a WebSocket URL-ban soha.
+
+---
 
 ## Ollama kompatibilitás
 
@@ -1758,9 +1730,11 @@ Content-Type: application/json
 }
 ```
 
-> **Sémajegyzetek** (`setBudgetSchema`): `apiKeyId` is required; `dailyLimitUsd`, `weeklyLimitUsd` vagy `monthlyLimitUsd` közül legalább az egyiknek nagyobbnak kell lennie nullánál. Nem kötelező mezők: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). The legacy `{keyId, limit, period}` shape returns `400 Bad Request`.
+> **Sémajegyzetek** (`setBudgetSchema`): `apiKeyId` kötelező; `dailyLimitUsd`, `weeklyLimitUsd` vagy `monthlyLimitUsd` közül legalább az egyiknek nagyobbnak kell lennie nullánál. Nem kötelező mezők: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Az örökölt `{keyId, limit, period}` alakzat `400 Bad Request` ad vissza.
 
-> Minden nulla feletti határérték a saját időszakában érvényesül (nap, hétfőtől kezdődő hét, naptári hónap; UTC, `resetTime`-vel eltolva). `resetInterval` kiválasztja azt az időszakot, amelyre az összefoglaló és a figyelmeztető jelentés vonatkozik. Egy régebbi szabály még mindig érvényes: ha `resetInterval` `weekly` vagy `monthly`, és az adott időszak határa nulla, `dailyLimitUsd` rendszer a teljes időszak költésével is összeveti. Az elutasított kérés `Retry-After` értéke a visszautasító korlát visszaállítása; when several do, the latest.
+<!-- -->
+
+> Minden nulla feletti határérték a saját időszakában érvényesül (nap, hétfőtől kezdődő hét, naptári hónap; UTC, `resetTime`-vel eltolva). `resetInterval` kiválasztja azt az időszakot, amelyre az összefoglaló és a figyelmeztető jelentés vonatkozik. Egy régebbi szabály még mindig érvényes: ha `resetInterval` `weekly` vagy `monthly`, és az adott időszak határa nulla, `dailyLimitUsd` rendszer a teljes időszak költésével is összeveti. Az elutasított kérés `Retry-After` értéke a visszautasító korlát visszaállítása; amikor többen megteszik, a legújabb.
 
 ## Tokenkorlátok
 
@@ -1884,24 +1858,24 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ---
 
-## Kezelési proxyk
+## Menedzsment proxyk
 
-Kimenő HTTP(S)/SOCKS-proxyk, amelyek hozzárendelhetők szolgáltatókhoz, fiókokhoz vagy globálisan.
+Kimenő HTTP(S)/SOCKS proxyk, amelyek hozzárendelhetők szolgáltatókhoz, fiókokhoz vagy globálisan.
 
-| Method | Path                                         | Description                                                                                                                                                                    |
-| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/v1/management/proxies`                 | Proxyk listázása (az `?id=` egyet ad vissza; az `?id=&where_used=1` a hozzárendelési gráfot adja vissza)                                                                       |
-| POST   | `/api/v1/management/proxies`                 | Proxy létrehozása — a törzs validálása a `createProxyRegistrySchema` alapján történik                                                                                          |
-| PATCH  | `/api/v1/management/proxies`                 | Proxy frissítése — a törzs validálása az `updateProxyRegistrySchema` alapján történik (az `id` kötelező)                                                                       |
-| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Proxy törlése (a hozzárendelések leválasztásához használd a `force=1` paramétert)                                                                                              |
-| GET    | `/api/v1/management/proxies/assignments`     | Hozzárendelések listázása — szűrhető `proxy_id`, `scope`, `scope_id` alapján; az aktív proxy kapcsolat szerinti feloldásához add meg a `resolve_connection_id=<id>` paramétert |
-| PUT    | `/api/v1/management/proxies/assignments`     | Hozzárendelés — a törzs validálása a `proxyAssignmentSchema` alapján történik (`{scope, scopeId?, proxyId?}`). Törli a diszpécser gyorsítótárát                                |
-| PUT    | `/api/v1/management/proxies/bulk-assign`     | Tömeges hozzárendelés — a törzs validálása a `bulkProxyAssignmentSchema` alapján történik (`{scope, scopeIds[], proxyId?}`)                                                    |
-| GET    | `/api/v1/management/proxies/health?hours=24` | Összesített proxyállapot (sikeres/sikertelen kérések száma, késleltetés) egy időablakra vetítve                                                                                |
+| Módszer | Útvonal                                      | Leírás                                                                                                                                                       |
+| ------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET     | `/api/v1/management/proxies`                 | Proxyk listázása ( `?id=` esetén egyet ad vissza; `?id=&where_used=1` esetén a hozzárendelési gráfot)                                                        |
+| POST    | `/api/v1/management/proxies`                 | `createProxyRegistrySchema` által hitelesített proxy — törzs létrehozása                                                                                     |
+| PATCH   | `/api/v1/management/proxies`                 | `updateProxyRegistrySchema` által jóváhagyott proxy — törzsének frissítése ( `id` szükséges)                                                                 |
+| DELETE  | `/api/v1/management/proxies?id=...&force=1`  | Proxy törlése (a hozzárendelések leválasztásához használja `force=1` )                                                                                       |
+| GET     | `/api/v1/management/proxies/assignments`     | A — hozzárendelések listája `proxy_id`, `scope`, `scope_id` szerint szűrhető; adja át `resolve_connection_id=<id>` a kapcsolat aktív proxyjának feloldásához |
+| PUT     | `/api/v1/management/proxies/assignments`     | `proxyAssignmentSchema` által hitelesített — törzs hozzárendelése (`{scope, scopeId?, proxyId?}`). Törli a diszpécser gyorsítótárát                          |
+| PUT     | `/api/v1/management/proxies/bulk-assign`     | — törzs tömeges hozzárendelése `bulkProxyAssignmentSchema` által érvényesített (`{scope, scopeIds[], proxyId?}`)                                             |
+| GET     | `/api/v1/management/proxies/health?hours=24` | A proxy állapotának összesítése (success/fail számlálók, várakozási idő) egy ablakon keresztül                                                               |
 
-**Hitelesítés:** minden útvonalon kezelési munkamenet/API-kulcs szükséges (`requireManagementAuth`).
+**Auth:** menedzsment session/API kulcs minden útvonalon (`requireManagementAuth`).
 
-> A feladatleírásban szereplő `POST /api/v1/management/proxies/[id]/assignments` és `POST /api/v1/management/proxies/[id]/health` kéréseket a fent bemutatott lapos `/assignments` és `/health` útvonalak szolgálják ki — a kódbázisban nincsenek azonosítónkénti alútvonalak.
+> Nincsenek azonosítónkénti alprogramok. Használja a fenti `/assignments` és `/health` útvonalakat.
 
 ---
 
@@ -1942,22 +1916,21 @@ A teljes fogalmi referenciát és a megszakító alapértelmezéseit lásd a [`C
 
 ## Készségek
 
-Készségkeretrendszer az OmniRoute egyéni végrehajtható kezelőkkel való bővítéséhez, valamint piactéri integrációkhoz.
+Képességi keretrendszer OmniRoute kiterjesztéséhez egyéni végrehajtható kezelőkkel, valamint piaci integrációkkal.
 
-| Metódus | Útvonal                           | Leírás                                                                                                                                  |
-| ------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/skills`                     | Telepített készségek listázása — szűrhető a következőkkel: `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, lapozható |
-| GET     | `/api/skills/[id]`                | Egy készség lekérése                                                                                                                    |
-| PUT     | `/api/skills/[id]`                | Készség frissítése (név, leírás, mód, séma, kezelő, címkék)                                                                             |
-| DELETE  | `/api/skills/[id]`                | Készség eltávolítása                                                                                                                    |
-| POST    | `/api/skills/install`             | Készség telepítése nyers manifestből — törzs: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`            |
-| GET     | `/api/skills/executions`          | Legutóbbi készség-végrehajtások listázása (bemeneteket, kimeneteket és időtartamot tartalmazó auditnapló)                               |
-| GET     | `/api/skills/marketplace?q=...`   | Keresés és népszerűségi lista a SkillsMP piacteréről (a `skillsmpApiKey` beállítás szükséges)                                           |
-| POST    | `/api/skills/marketplace/install` | Készség telepítése azonosító alapján a SkillsMP-ből                                                                                     |
-| GET     | `/api/skills/skillssh?q=&limit=`  | Keresés a skills.sh nyilvántartásában                                                                                                   |
-| POST    | `/api/skills/skillssh/install`    | Készség telepítése azonosító alapján a skills.sh szolgáltatásból                                                                        |
+| Módszer | Útvonal                           | Leírás                                                                                                                                |
+| ------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/skills`                     | A telepített készségek listája — szűrhető `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, oldalszámozással         |
+| PUT     | `/api/skills/[id]`                | Képesség engedélyezése vagy letiltása, vagy mód beállítása (`enabled`, `mode`)                                                        |
+| DELETE  | `/api/skills/[id]`                | Távolítson el egy képességet                                                                                                          |
+| POST    | `/api/skills/install`             | Telepítsen egy készséget egy nyers jegyzék — törzsből: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
+| GET     | `/api/skills/executions`          | Sorolja fel a legutóbbi készségkivégzéseket (audit trail with inputs/outputs/duration)                                                |
+| GET     | `/api/skills/marketplace?q=...`   | Search/popular lista a SkillsMP piactérről ( `skillsmpApiKey` beállítás szükséges)                                                    |
+| POST    | `/api/skills/marketplace/install` | Telepítsen egy képességet SkillsMP azonosítójával                                                                                     |
+| GET     | `/api/skills/skillssh?q=&limit=`  | Keressen a skills.sh registry-ben                                                                                                     |
+| POST    | `/api/skills/skillssh/install`    | Telepítsen egy képességet skills.sh azonosítójával                                                                                    |
 
-**Hitelesítés:** kezelési munkamenet/API-kulcs. A piactéri keresési útvonalak kezelési hitelesítést vagy Bearer API-kulcsot fogadnak el (`isAuthenticated`).
+**Auth:** menedzsment session/API kulcs. A piactér keresési útvonalai elfogadják a felügyeleti hitelesítést vagy a Bearer API kulcsot (`isAuthenticated`).
 
 ---
 
@@ -2054,22 +2027,22 @@ A nyilvános A2A-agentkártyát adja vissza (név, leírás, képességek, skill
 
 ---
 
-## Felhő, értékelések és felmérés
+## Cloud, Evals & Assess
 
-| Metódus | Útvonal | Leírás |
+| Módszer | Útvonal | Leírás |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | Bearer-kulcs ellenőrzése, valamint maszkolt szolgáltatói kapcsolatok és modellaliasok visszaadása a felhőszinkronizáló kliensek számára |
-| POST | `/api/cloud/credentials/update` | Titkosított hitelesítő adatok frissítése egy felhővel szinkronizált szolgáltatóhoz |
-| POST | `/api/cloud/model/resolve` | Egy logikai modellazonosító feloldása konkrét szolgáltatóra/modellre a helyi útválasztási tábla használatával |
-| GET | `/api/cloud/models/alias` | A felhőszinkronizálás számára elérhető modellaliasok listázása |
-| GET | `/api/assess` | A legutóbbi felmérési kategorizálások beolvasása (szolgáltatónként/modellenként) |
-| POST | `/api/assess` | Felmérés futtatása — törzs: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | A beépített értékelési csomagok és a legutóbbi futtatások listázása |
-| POST | `/api/evals` | Értékelés futtatásának elindítása |
-| POST | `/api/evals/suites` | Egyéni értékelési csomag létrehozása — a törzset az `evalSuiteSaveSchema` ellenőrzi |
-| GET | `/api/evals/suites/[id]` | Egyéni értékelési csomag lekérése |
+| POST | `/api/cloud/auth` | A hordozókulcs ellenőrzése és a maszkolt szolgáltatói kapcsolatok visszaadása + modell álnevek felhőszinkronizálási kliensekhez |
+| PUT | `/api/cloud/credentials/update` | Frissítse a titkosított hitelesítő adatokat egy felhőalapú szinkronizált szolgáltatóhoz |
+| POST | `/api/cloud/model/resolve` | A helyi útválasztási tábla segítségével oldjon fel egy logikai modellazonosítót egy konkrét provider/model -ra |
+| GET | `/api/cloud/models/alias` | A modellálnevek listázása a felhőszinkronizálásnak kitettként |
+| GET | `/api/assess` | Olvassa el a legújabb értékelési kategóriákat (per-provider/model) |
+| POST | `/api/assess` | Futtasson le egy értékelést — test: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | Sorolja fel a beépített eval suites + legutóbbi futtatásait |
+| POST | `/api/evals` | Indítson el egy eval runt |
+| POST | `/api/evals/suites` | Hozzon létre egy egyéni eval suite — törzset, amelyet `evalSuiteSaveSchema` ellenőriz |
+| GET | `/api/evals/suites/[id]` | Szerezzen be egy egyedi eval csomagot |
 
-**Hitelesítés:** a `/api/cloud/auth` közvetlenül ellenőriz egy Bearer-kulcsot, és az egyes kapcsolatok maszkolt kulcsát és `projectId` értékét csak `manage` / `admin` hatókörrel rendelkező kulcs esetén adja vissza; a többi `/api/cloud/*`, `/api/evals/*` és `/api/assess` útvonal felügyeleti munkamenetet/API-kulcsot igényel. A `/api/assess` POST a `validateBody` használatával ellenőrzi a diszkriminált uniót alkalmazó hatókörsémát.
+**Auth:** `/api/cloud/auth` közvetlenül érvényesíti a hordozókulcsot, és csak a `manage` / `admin` hatókörű kulcsok esetében adja vissza az egyes kapcsolatok maszkolt kulcsát és `projectId` ; a többi `/api/cloud/*`, `/api/evals/*` és `/api/assess` útvonalhoz kezelési session/API kulcs szükséges. `/api/assess` POST `validateBody` diszkriminált unió hatókör-sémával használja.
 
 ---
 
@@ -2225,41 +2198,39 @@ Csak adminisztrátorok számára elérhető végpontok az üzemeltetés kezelés
 
 ---
 
-## CLI-eszközök kezelése
+## CLI Tools Management
 
-Az OmniRoute-tal integrálódó CLI-eszközök kezelése (antigravity, commandCode,
-devin-cli stb.). A teljes listát lásd a [szolgáltató-referenciában](./PROVIDER_REFERENCE.md).
+OmniRoute vel integrálható CLI eszközök kezelése (antigravitáció, commandCode, devin-cli stb.). A teljes listát lásd [a Szolgáltatói hivatkozásban](./PROVIDER_REFERENCE.md).
 
-| Metódus | Útvonal                                 | Leírás                                                                                                                                                                                             |
-| ------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/cli-tools/all-statuses`           | Az összes CLI-eszköz állapota (telepítve, verzió, utolsó észlelés)                                                                                                                                 |
-| GET     | `/api/cli-tools/status`                 | Egy CLI-eszköz részletes állapota (`?tool=` lekérdezés)                                                                                                                                            |
-| POST    | `/api/cli-tools/apply`                  | Egy eszköz létrehozott konfigurációjának írása (a `dryRun` előnézetet jelenít meg; konténeres környezetben `422` + `containerEphemeralTarget`; a `migration` egy örökölt Codex YAML-re hivatkozik) |
-| GET     | `/api/cli-tools/backups`                | CLI-eszközök konfigurációs biztonsági mentéseinek listázása                                                                                                                                        |
-| POST    | `/api/cli-tools/backups`                | Az összes CLI-eszköz konfigurációjának biztonsági mentése                                                                                                                                          |
-| POST    | `/api/cli-tools/backups`                | Visszaállítás: ugyanaz a végpont a törzsben található `{tool, backupId}` használatával visszaállítja az adott biztonsági mentést                                                                   |
-| GET     | `/api/cli-tools/antigravity-mitm`       | Az Antigravity MITM-proxy állapota (az „antigravity-mitm” CLI-eszköz)                                                                                                                              |
-| POST    | `/api/cli-tools/antigravity-mitm/alias` | Az antigravity-mitm aliasainak konfigurálása                                                                                                                                                       |
+| Módszer | Útvonal                                 | Leírás                                                                                                                                                                      |
+| ------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/cli-tools/all-statuses`           | Az összes CLI eszköz állapota (telepítve, verzió, utoljára látott)                                                                                                          |
+| GET     | `/api/cli-tools/status`                 | Állapotrészletek egy CLI eszközhöz (`?tool=` lekérdezés)                                                                                                                    |
+| POST    | `/api/cli-tools/apply`                  | Írja meg az eszköz által generált konfigurációt (`dryRun` előnézetek; `422` + `containerEphemeralTarget` konténerbe helyezve; `migration` megjegyzi egy örökölt Codex YAML) |
+| GET     | `/api/cli-tools/backups`                | Sorolja fel CLI eszköz konfigurációs biztonsági másolatait                                                                                                                  |
+| POST    | `/api/cli-tools/backups`                | Készítsen biztonsági másolatot az összes CLI eszköz konfigurációjáról                                                                                                       |
+| POST    | `/api/cli-tools/backups`                | Visszaállítás: ugyanaz a végpont, ahol `{tool, backupId}` a törzsben található, visszaállítja a biztonsági másolatot                                                        |
+| GET     | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM proxy állapota (az "antigravitációs-mitm" CLI eszköz)                                                                                                      |
+| GET     | `/api/cli-tools/antigravity-mitm/alias` | Sorolja fel az antigravitációs-mitm álneveket (`?tool=` egyetlen eszközre korlátozza őket)                                                                                  |
+| PUT     | `/api/cli-tools/antigravity-mitm/alias` | Konfigurálja az antigravitációs-mitm álneveket                                                                                                                              |
 
-**Hitelesítés:** Kezelési munkamenet szükséges.
+**Auth:** Menedzsment munkamenetet igényel.
 
 ---
 
-## Ügynökképességek
+## Ügynöki készségek
 
-AI-ügynökök képességeinek kezelése (hasonlóan az OpenAI egyéni GPT-ihez, de ügynökök számára).
+A `SKILL.md` fájlok katalógusa, amely megtanítja a külső ügynököknek OmniRouteREST API és CLI használatát. A katalógus csak olvasható a API keresztül: itt nem hozhat létre, szerkeszthet vagy törölhet készségeket. OmniRoute belüli készségekért lásd: [Készségek](#skills). Útmutató: [Ügynöki készségek katalógusa](../frameworks/AGENT-SKILLS.md).
 
-| Metódus | Útvonal                      | Leírás                                                                                         |
-| ------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| GET     | `/api/agent-skills`          | Az összes ügynökképesség listázása (beépített + egyéni)                                        |
-| GET     | `/api/agent-skills/[id]`     | Egy adott ügynökképesség lekérése                                                              |
-| POST    | `/api/agent-skills`          | Egyéni ügynökképesség létrehozása — törzs: `{name, description, prompt, model?, temperature?}` |
-| PUT     | `/api/agent-skills/[id]`     | Egyéni ügynökképesség frissítése                                                               |
-| DELETE  | `/api/agent-skills/[id]`     | Egyéni ügynökképesség törlése                                                                  |
-| GET     | `/api/agent-skills/[id]/raw` | Nyers prompt és metaadatok lekérése (végrehajtás nélkül)                                       |
-| POST    | `/api/agent-skills/generate` | Új képesség generálása természetes nyelvű leírás alapján AI segítségével                       |
+| Módszer | Útvonal                      | Leírás                                                                                                                                                                                                                                                                                    |
+| ------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/agent-skills`          | Sorolja fel a katalógust. Szűrők: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                                  |
+| GET     | `/api/agent-skills/[id]`     | Egy készség metaadatai                                                                                                                                                                                                                                                                    |
+| GET     | `/api/agent-skills/[id]/raw` | A készség `SKILL.md`, mint `text/markdown`                                                                                                                                                                                                                                                |
+| GET     | `/api/agent-skills/coverage` | Hány katalóguskészségnek van `SKILL.md` fájlja ezen a szerveren                                                                                                                                                                                                                           |
+| POST    | `/api/agent-skills/generate` | Állítsa újra a `SKILL.md` fájlokat. Test: `{dryRun?, prune?, onlyIds?}`. `dryRun` alapértelmezett értéke `true`; `prune: true` `dryRun: false` el töröl minden olyan mappát a kimeneti könyvtárban, amelynek neve nem katalógus ID, `SKILL.md`-val vagy anélkül; `onlyIds` nem korlátozza |
 
-**Hitelesítés:** Kezelési munkamenet vagy kezelési hatókörű API-kulcs szükséges.
+**Auth:** Felügyeleti munkamenet, felügyeleti hatókörű API kulcs vagy CLI hozzáférési token. Ha a műszerfali bejelentkezés ki van kapcsolva, a négy GET útvonal nyitva van. `generate` mindig megköveteli.
 
 ---
 
@@ -2280,40 +2251,42 @@ A szemantikai gyorsítótár és a következtetési gyorsítótár kezelése.
 
 ---
 
-## Memóriarendszer
+## Memória rendszer
 
-Perzisztens memória kezelése (FTS5 + vektoros beágyazások).
+Az állandó memória kezelése (FTS5 + vektor beágyazások).
 
-| Method | Path               | Description                                                                                  |
-| ------ | ------------------ | -------------------------------------------------------------------------------------------- |
-| GET    | `/api/memory`      | Memóriabejegyzések listázása (hatókör, típus és keresési lekérdezés szerinti szűréssel)      |
-| POST   | `/api/memory`      | Új memóriabejegyzés létrehozása — törzs: `{scope, type, content, metadata?}`                 |
-| GET    | `/api/memory/[id]` | Egy adott memóriabejegyzés lekérése                                                          |
-| PUT    | `/api/memory/[id]` | Memóriabejegyzés frissítése                                                                  |
-| DELETE | `/api/memory/[id]` | Memóriabejegyzés törlése                                                                     |
-| GET    | `/api/memory?q=`   | Memóriakeresés (FTS5 + vektoros keresés) — a statisztikák ugyanabban a válaszban szerepelnek |
+| Módszer | Útvonal            | Leírás                                                                               |
+| ------- | ------------------ | ------------------------------------------------------------------------------------ |
+| GET     | `/api/memory`      | Memóriabejegyzések listázása (szűrés hatókör, típus, keresési lekérdezés szerint)    |
+| POST    | `/api/memory`      | Hozzon létre egy új memóriabejegyzést — törzs: `{scope, type, content, metadata?}`   |
+| GET     | `/api/memory/[id]` | Szerezzen be egy adott memóriabejegyzést                                             |
+| PUT     | `/api/memory/[id]` | Memóriabejegyzés frissítése                                                          |
+| DELETE  | `/api/memory/[id]` | Memóriabejegyzés törlése                                                             |
+| GET     | `/api/memory?q=`   | A keresési memória (FTS5 + vektor) — statisztikái ugyanabban a válaszban szerepelnek |
 
-**Hitelesítés:** Kezelői munkamenet vagy kezelési hatókörű API-kulcs szükséges.
+**Auth:** Felügyeleti munkamenetet vagy felügyeleti hatókörű API kulcsot igényel.
 
 ---
 
-## Webhookok
+<a id="webhooks-1"></a>
 
-Eseményekhez tartozó webhook-előfizetések kezelése.
+## Webhook előfizetések és szállítások
 
-| Method | Path                            | Description                                                                 |
-| ------ | ------------------------------- | --------------------------------------------------------------------------- |
-| GET    | `/api/webhooks`                 | Az összes webhook-előfizetés listázása                                      |
-| POST   | `/api/webhooks`                 | Webhook-előfizetés létrehozása — törzs: `{url, events[], secret?, active?}` |
-| GET    | `/api/webhooks/[id]`            | Egy adott webhook-előfizetés lekérése                                       |
-| PUT    | `/api/webhooks/[id]`            | Webhook-előfizetés frissítése                                               |
-| DELETE | `/api/webhooks/[id]`            | Webhook-előfizetés törlése                                                  |
-| GET    | `/api/webhooks/[id]/deliveries` | Egy webhook kézbesítési előzményeinek listázása (sikeres/sikertelen napló)  |
-| POST   | `/api/webhooks/[id]/test`       | Tesztesemény küldése egy webhooknak                                         |
+Webhook-előfizetések kezelése eseményekhez.
 
-**Hitelesítés:** Kezelői munkamenet szükséges.
+| Módszer | Útvonal                         | Leírás                                                                     |
+| ------- | ------------------------------- | -------------------------------------------------------------------------- |
+| GET     | `/api/webhooks`                 | Az összes webhook-előfizetés listája                                       |
+| POST    | `/api/webhooks`                 | Webhook-előfizetés létrehozása — body: `{url, events[], secret?, active?}` |
+| GET     | `/api/webhooks/[id]`            | Szerezzen be egy adott webhook-előfizetést                                 |
+| PUT     | `/api/webhooks/[id]`            | Webhook-előfizetés frissítése                                              |
+| DELETE  | `/api/webhooks/[id]`            | Webhook-előfizetés törlése                                                 |
+| GET     | `/api/webhooks/[id]/deliveries` | Webhook kézbesítési előzményeinek listázása (success/failure log)          |
+| POST    | `/api/webhooks/[id]/test`       | Tesztesemény küldése webhookba                                             |
 
-A teljes eseménytípus-listát lásd a [Webhookok keretrendszere](../frameworks/WEBHOOKS.md) oldalon.
+**Auth:** Menedzsment munkamenetet igényel.
+
+A teljes eseménytípusért lásd [a Webhooks-keretrendszert](../frameworks/WEBHOOKS.md).
 
 ---
 

@@ -85,23 +85,25 @@ Caomhnaíonn an gineadóir ábhar idir `<!-- skill:custom-start -->` agus `<!-- 
 
 ---
 
-## Aimsiú REST API
+## REST API Fionnachtana
 
-| Críochphointe                | Modh | Cur síos                                                                  | Fíordheimhniú  |
-| :--------------------------- | :--- | :------------------------------------------------------------------------ | :------------- |
-| `/api/agent-skills`          | GET  | Liostaigh an chatalóg (`?category=api\|cli\|config&area=<area>` roghnach) | gan aon cheann |
-| `/api/agent-skills/{id}`     | GET  | Faigh meiteashonraí scile aonair                                          | gan aon cheann |
-| `/api/agent-skills/{id}/raw` | GET  | Faigh SKILL.md mar `text/markdown`                                        | gan aon cheann |
-| `/api/agent-skills/coverage` | GET  | Staitisticí cumhdaigh (líon na gcomhad SKILL.md atá ann)                  | gan aon cheann |
-| `/api/agent-skills/generate` | POST | Cuir an gineadóir ar siúl (dryRun/prune/onlyIds)                          | bainistíocht   |
+| Críochphointe                | Modh | Cur síos                                                             | Údar          |
+| :--------------------------- | :--- | :------------------------------------------------------------------- | :------------ |
+| `/api/agent-skills`          | GET  | Catalóg liosta ( `?category=api\|cli\|config&area=<area>` roghnach ) | bainistíochta |
+| `/api/agent-skills/{id}`     | GET  | Faigh meiteashonraí scil aonair                                      | bainistíochta |
+| `/api/agent-skills/{id}/raw` | GET  | Íosluchtaigh SKILL.md mar `text/markdown`                            | bainistíochta |
+| `/api/agent-skills/coverage` | GET  | Staitisticí clúdaigh (cé mhéad comhad SKILL.md atá ann)              | bainistíochta |
+| `/api/agent-skills/generate` | POST | Gineadóir truicear (dryRun/prune/onlyIds)                            | bainistíochta |
 
-Sampla — liostaigh gach scil API:
+Nuair a bhíonn logáil isteach an deais múchta, tá na ceithre bhealach GET oscailte agus tá fíordheimhniú ag teastáil ó `generate` fós. Nuair a bhíonn logáil isteach ar siúl, cuir `-H "Authorization: Bearer YOUR_KEY"` leis na samplaí `GET /api/agent-skills` sa treoir seo, le heochair API a bhfuil an scóip `manage` aici. Níl aon eochair ag teastáil ón sampla GitHub.
+
+Sampla — liostaigh na scileanna API go léir:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Sampla — faigh SKILL.md aonair:
+Sampla — faigh SKILL.md amháin :
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Féach [A2A-SERVER.md](./A2A-SERVER.md) le haghaidh sonraí an phrótacail.
 
 ### Scileanna API (23)
 
-| ID                     | Achar              | Pointe Iontrála                        |
-| :--------------------- | :----------------- | :------------------------------------- |
-| `omni-auth`            | údar               | Auth + bainistíochta seisiúin          |
-| `omni-providers`       | soláthraithe       | Bainistíocht nasc soláthraí            |
-| `omni-models`          | samhlacha          | Catalóg múnla agus cumais              |
-| `omni-combos-routing`  | combos-ródú        | Straitéisí ródaithe teaglama           |
-| `omni-api-keys`        | api-eochracha      | API bainistíochta eochair              |
-| `omni-usage-logs`      | logaí úsáide       | Logaí úsáide agus costais              |
-| `omni-budget`          | buiséad            | Gardaí buiséid                         |
-| `omni-settings`        | socruithe          | Socruithe domhanda                     |
-| `omni-proxies`         | seachfhreastalaí   | Bainistíocht linn seachfhreastalaí     |
-| `omni-cache`           | taisce             | Taisce pras shéimeantach +             |
-| `omni-compression`     | comhbhrú           | Innill comhbhrú comhthéacs             |
-| `omni-context-rtk`     | comhthéacs-rtk     | comhbhrú RTK                           |
-| `omni-resilience`      | athléimneacht      | Scoradáin chiorcaid + cooldowns        |
-| `omni-cli-tools`       | cli-uirlisí        | uirlisí CLI REST seachfhreastalaí      |
-| `omni-tunnels`         | tolláin            | Bainistíocht tolláin                   |
-| `omni-sync-cloud`      | sionc-scamall      | Sioncronú scamall                      |
-| `omni-db-backups`      | db-chúltaca        | Cúltaca bunachar sonraí                |
-| `omni-webhooks`        | cuaillí gréasáin   | Seoltóir imeachtaí webook              |
-| `omni-mcp`             | mcp                | freastalaí MCP (110 uirlis, 3 iompar)  |
-| `omni-agents-a2a`      | agents-a2a         | Prótacal gníomhaire A2A                |
-| `omni-version-manager` | bainisteoir leagan | Bainistíocht leagan agus nuashonraithe |
-| `omni-inference`       | tátal              | Tátail dhíreach / críochnú             |
+| ID                     | Achar              | Pointe Iontrála                          |
+| :--------------------- | :----------------- | :--------------------------------------- |
+| `omni-auth`            | údar               | Auth + bainistíochta seisiúin            |
+| `omni-providers`       | soláthraithe       | Bainistíocht nasc soláthraí              |
+| `omni-models`          | samhlacha          | Catalóg múnla agus cumais                |
+| `omni-combos-routing`  | combos-ródú        | Straitéisí ródaithe teaglama             |
+| `omni-api-keys`        | api-eochracha      | API bainistíochta eochair                |
+| `omni-usage-logs`      | logaí úsáide       | Logaí úsáide agus costais                |
+| `omni-budget`          | buiséad            | Gardaí buiséid                           |
+| `omni-settings`        | socruithe          | Socruithe domhanda                       |
+| `omni-proxies`         | seachfhreastalaí   | Bainistíocht linn seachfhreastalaí       |
+| `omni-cache`           | taisce             | Taisce pras shéimeantach +               |
+| `omni-compression`     | comhbhrú           | Innill comhbhrú comhthéacs               |
+| `omni-context-rtk`     | comhthéacs-rtk     | comhbhrú RTK                             |
+| `omni-resilience`      | athléimneacht      | Scoradáin chiorcaid + cooldowns          |
+| `omni-cli-tools`       | cli-uirlisí        | uirlisí CLI REST seachfhreastalaí        |
+| `omni-tunnels`         | tolláin            | Bainistíocht tolláin                     |
+| `omni-sync-cloud`      | sionc-scamall      | Sioncronú scamall                        |
+| `omni-db-backups`      | db-chúltaca        | Cúltaca bunachar sonraí                  |
+| `omni-webhooks`        | cuaillí gréasáin   | Seoltóir imeachtaí webook                |
+| `omni-mcp`             | mcp                | freastalaí MCP (stdio, SSE, sruth HTTP ) |
+| `omni-agents-a2a`      | agents-a2a         | Prótacal gníomhaire A2A                  |
+| `omni-version-manager` | bainisteoir leagan | Bainistíocht leagan agus nuashonraithe   |
+| `omni-inference`       | tátal              | Tátail dhíreach / críochnú               |
 
 ### Scileanna CLI (21)
 

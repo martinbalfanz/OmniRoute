@@ -85,23 +85,25 @@ description: "إدارة اتصالات المزوّدين: إضافة بيان�
 
 ---
 
-## استكشاف REST API
+## اكتشاف REST API
 
-| نقطة النهاية                 | الطريقة | الوصف                                                           | المصادقة |
-| :--------------------------- | :------ | :-------------------------------------------------------------- | :------- |
-| `/api/agent-skills`          | GET     | عرض الكتالوج (`?category=api\|cli\|config&area=<area>` اختياري) | لا توجد  |
-| `/api/agent-skills/{id}`     | GET     | الحصول على البيانات الوصفية لمهارة واحدة                        | لا توجد  |
-| `/api/agent-skills/{id}/raw` | GET     | جلب SKILL.md بصيغة `text/markdown`                              | لا توجد  |
-| `/api/agent-skills/coverage` | GET     | إحصاءات التغطية (عدد ملفات SKILL.md الموجودة)                   | لا توجد  |
-| `/api/agent-skills/generate` | POST    | تشغيل المولّد (dryRun/prune/onlyIds)                            | إدارية   |
+| نقطة النهاية                 | طريقة | وصف                                                                | مصادقة |
+| :--------------------------- | :---- | :----------------------------------------------------------------- | :----- |
+| `/api/agent-skills`          | GET   | قائمة الكتالوج ( `?category=api\|cli\|config&area=<area>` اختياري) | إدارة  |
+| `/api/agent-skills/{id}`     | GET   | احصل على البيانات الوصفية لمهارة واحدة                             | إدارة  |
+| `/api/agent-skills/{id}/raw` | GET   | جلب SKILL.md كـ `text/markdown`                                    | إدارة  |
+| `/api/agent-skills/coverage` | GET   | إحصائيات التغطية (كم عدد ملفات SKILL.md الموجودة)                  | إدارة  |
+| `/api/agent-skills/generate` | POST  | مولد الزناد (dryRun/prune/onlyIds)                                 | إدارة  |
 
-مثال — عرض جميع مهارات API:
+عند إيقاف تسجيل الدخول إلى لوحة المعلومات، تكون مسارات GET الأربعة مفتوحة ولا يزال `generate` يتطلب المصادقة. عندما يكون تسجيل الدخول قيد التشغيل، أضف `-H "Authorization: Bearer YOUR_KEY"` إلى أمثلة `GET /api/agent-skills` في هذا الدليل، باستخدام مفتاح API الذي يحتوي على نطاق `manage`. مثال GitHub لا يحتاج إلى مفتاح.
+
+مثال — يسرد جميع مهارات API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-مثال — جلب ملف SKILL.md واحد:
+مثال — جلب SKILL.md واحد:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -167,7 +169,7 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 | `omni-sync-cloud`      | sync-cloud                   | المزامنة السحابية                  |
 | `omni-db-backups`      | النسخ الاحتياطية ديسيبل      | النسخ الاحتياطية لقاعدة البيانات   |
 | `omni-webhooks`        | خطافات الويب                 | مرسل حدث Webhook                   |
-| `omni-mcp`             | mcp                          | خادم MCP (110 أدوات، 3 عمليات نقل) |
+| `omni-mcp`             | mcp                          | خادم MCP (stdio، SSE، HTTP تيار)   |
 | `omni-agents-a2a`      | agents-a2a                   | بروتوكول وكيل A2A                  |
 | `omni-version-manager` | مدير الإصدار                 | إدارة الإصدار والتحديث             |
 | `omni-inference`       | الاستدلال                    | الاستدلال المباشر / الإكمال        |

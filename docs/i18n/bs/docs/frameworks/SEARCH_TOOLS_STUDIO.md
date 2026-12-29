@@ -56,7 +56,7 @@ Nova kartica za izdvajanje sadržaja iz URL putem `POST /v1/web/fetch` (kreirano
 - Pošalji → dohvati → render `ScrapeResult.tsx`.
 - `ScrapeResult` renderira pregled maraka + raw prekidač.
 - Cap: ako tijelo odgovora >** 256 KB** , UI prikazuje `(truncated, view raw)` i otvara se sirovo u modalnom načinu Monako (D21).
-- Panel metapodataka: provajder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), kašnjenje, cena, veličina odgovora, broj linkova.
+- Panel metapodataka: provajder (jedan od `WEB_FETCH_PROVIDERS` u `open-sse/config/webFetchProviders.ts`), kašnjenje, cijena, veličina odgovora, broj linkova.
 - Koristi `useScrapeFetch.ts` kuku.
 
 ### Compare Tab
@@ -117,13 +117,13 @@ Svaki uspješan neprazan upstream zahtjev košta** $0,00075** , nezavisno od bro
 
 ### Kataloški odgovor
 
-`ProviderCatalog.tsx` izlaže potpunu listu dobavljača iz `GET /api/search/providers` (prošireno u F4 da bi uključilo dobavljače preuzimanja):
+`ProviderCatalog.tsx` izlaže potpunu listu provajdera iz `GET /api/search/providers` (prošireno u F4 da bi uključilo dobavljače preuzimanja):
 
-| `kind` | `"search"` (24 provajdera) ili `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, okretno-pretraga, anysearch-search, paralelno-pretraga, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` u `open-sse/config/searchRegistry.ts`) ili `"fetch"` (`WEB_FETCH_PROVIDERS` u `open-sse/config/webFetchProviders.ts`) |
 
-Status je** izvedeno u trenutku zahtjeva** provjerom da li postoje vjerodajnice i da li su svi ključevi trenutno u fazi hlađenja.
+Status je** izvedeno u trenutku zahtjeva** provjeravanjem da li postoje vjerodajnice i da li su svi ključevi trenutno u fazi hlađenja.
 
-`codex-search` (Codex Web Search) nema vlastiti ključ: ponovo koristi povezani Codex (ChatGPT) račun, tako da svako pretraživanje troši ChatGPT kvotu pretplate i traje oko 10–40 s. Pokreće se kada ga zahtjev imenuje; za automatski odabir potrebna je zastavica funkcije `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (podrazumevano isključena).
+`codex-search` (Codex Web Search) nema vlastiti ključ: ponovo koristi povezani Codex (ChatGPT) račun, tako da svako pretraživanje troši ChatGPT kvotu pretplate i traje oko 10–40 s. Pokreće se kada ga zahtjev imenuje; za automatsko biranje potrebna je zastavica funkcije `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (isključeno po defaultu).
 
 ---
 
@@ -143,7 +143,7 @@ Za ovu funkciju bila je potrebna samo jedna pozadinska promjena:
 
 `src/app/api/search/providers/route.ts` je proširena na:
 
-- Uključite sve dobavljače preuzimanja (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) u niz.
+- Uključite sve dobavljače preuzimanja (`WEB_FETCH_PROVIDERS` u `open-sse/config/webFetchProviders.ts`) u niz.
 - Dodajte `kind: "search" | "fetch"` svakoj stavci.
 - Dodajte `status: "configured" | "missing" | "rate_limited"` izvedenu iz stanja vjerodajnice uživo.
 - Održavajte kompatibilnost unatrag — postojeća polja (`id`, `name`, itd.) nepromijenjena.

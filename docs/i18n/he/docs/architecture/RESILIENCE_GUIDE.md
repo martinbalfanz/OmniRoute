@@ -10,7 +10,9 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 
 > מקור: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
-> **עדיפות Env-vs-Dashboard עבור חילופי חוסן.** חוסן ההצטרפות הופך את ה-seeded מהסביבה — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — לספק רק את _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). בוליאן נמשך ב- `resilienceSettings` (Dashboard →** הגדרות → Resilience** / `PATCH /api/resilience`, מאוחסן ב- `key_value`) מנצח את ערך ה-env: נורמליזציה (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) שומרת על הבולאלי המאוחסן בכל פעם שקיים אחד. הגדרה של env var כזה ל- `true` בפריסה שבה לוח המחוונים כבר שמר את `false` ולכן לא משנה כלום. — הפוך את המתג פנימה** הגדרות → Resilience** (או נקה את השדה המאוחסן) במקום זאת.
+<!-- -->
+
+> **קדימות Env-vs-Dashboard עבור חילופי חוסן.** חוסן ההצטרפות הופך את ה-seeded מהסביבה — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — לספק רק את _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). בוליאן נמשך ב- `resilienceSettings` (Dashboard →** הגדרות → Resilience** / `PATCH /api/resilience`, מאוחסן ב- `key_value`) מנצח את ערך ה-env: נורמליזציה (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) שומרת על הבולאלי המאוחסן בכל פעם שקיים אחד. הגדרה של env var כזה ל- `true` בפריסה שבה לוח המחוונים כבר שמר את `false` ולכן לא משנה כלום. — הפוך את המתג פנימה** הגדרות → Resilience** (או נקה את השדה המאוחסן) במקום זאת.
 
 ## 1. מפסק חשמל של ספק
 
@@ -84,7 +86,7 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 
 - בסיס OAuth : 5 שניות
 - בסיס מפתח API: 3 שניות
-- מפתח API 429: מעדיף טקסט איפוס `Retry-After`/reset headers/parseable במעלה הזרם
+- מפתח API 429: מעדיף טקסט לאיפוס `Retry-After` /reset headers/parseable במעלה הזרם
 - גיבוי: `baseCooldownMs * 2 ** failureIndex`
 
 **עיכוב ניסיון חוזר לכל ספק.** בדף הפרטים של הספק יש א** נסה להשהות שוב** בחר (אוטומטי, 15 שניות עד שעה אחת). זה חוסך `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, דרך `PATCH /api/resilience`). כאשר שגיאת מגבלת קצב אינה נושאת רמז לניסיון חוזר במעלה הזרם, ערך זה מחליף את ה-backoff המותאם עבור הספק ומאפס `backoffLevel` ל-0 (`open-sse/services/rotationConfig.ts::overrideFor`). קדימות לשגיאה מוגבלת קצב, הגבוהה ביותר תחילה: רמז לניסיון חוזר במעלה הזרם, לאחר מכן לכל חיבור `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, לאחר מכן עיכוב ניסיון חוזר לכל ספק, ולאחר מכן env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, ולאחר מכן החזרה בקנה מידה. אוטומטית מסירה את השדה. זה משפיע רק על הסיבה להגבלת התעריף, לעולם לא על מצבים סופניים.
@@ -105,9 +107,9 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 
 **אות השהיית הסכמה לבחירת חשבון `p2c`.** כל ניסיון שנשלח מתעד את הזמן עד הבית הראשון והתוצאה שלו לכל חיבור (ולכל דגם + של חיבור) בחלון מתגלגל בזיכרון: 20 הדגימות האחרונות תוך 15 דקות (`open-sse/services/connectionLatencyTracker.ts`, מוקלט מ- `safeLogEvents()` ב- `src/sse/handlers/chatHelpers.ts`). כאשר `resilienceSettings.p2cLatency.weight` הוא מעל `0` (טווח 0-20, ברירת המחדל `0` = כבוי), `compareP2CConnections()` ב- `src/sse/services/auth.ts` מוסיף עד `weight` נקודות לכל מועמד של הזוג. חצי מזה מגיע מהשהייה כיחס למועמד המהיר יותר (פי שניים איטי לוקח את החצי המלא) וחצי משיעור השגיאות המתגלגלות. המונח חל רק כאשר לשני המועמדים יש לפחות 3 דגימות, כך שחשבונות חדשים לא ייענשו, והתקרה שלו נשארת מתחת לקנסות החסומים והמכסה. הכלל הזה אומר שחשבון איטי ממשיך לנצח קשרים מול אחד שמעולם לא נוסה, כך שהחשבון שלא נוסה לעולם לא מקבל את הדגימות הראשונות שלו. `p2cLatency.oneSidedFloorMs` (טווח 0-600000, ברירת המחדל `0` = off) בוחר להשוואה חד-צדדית: כאשר רק למועמד אחד יש 3 דגימות, הוא לוקח את עונש ההשהיה אם TTFB הממוצע שלו נמצא מעל הרצפה, נמדד מול הרצפה (כפול מהקומה לוקחת את המחצית המלאה), בתוספת חצי שיעור השגיאות שלו. המועמד שלא נוסה לעולם אינו נענש. זה לא מוסיף שום מעגל משלו: חשבונות כושלים עדיין מטופלים על ידי שכבות הקירור, הנעילה והמפסק. הגדר אותו עם `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, או `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` כדי להוסיף את הרצפה החד-צדדית.
 
-**מסגרות הנמקה מפעילות מחדש את תקציב דוכן התוכן.** מודל חשיבה יכול לחשוב דקות לפני האסימון הגלוי הראשון שלו: Claude מזרים מסגרות `thinking_delta` שטקסט החשיבה שלהן עשוי להיות ריק, וה-Responses API מזרים פריט הגיון אחד אחרי השני. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) מזהה מסגרות אלו, וכלב השמירה מפעיל מחדש את התקציב שלו על כל אחת במקום לבטל את התור. הם עדיין לא פלט מודל, כך שסיבוב שמסתיים בהיגיון בלבד עדיין מדווח כריק, וסיבוב שמפסיק להגיב ושולח רק פעימות לב עדיין מעיד על כלב השמירה.
+**מסגרות הנמקה מפעילות מחדש את תקציב דוכן התוכן.** מודל חשיבה יכול לחשוב דקות לפני האסימון הגלוי הראשון שלו: Claude מזרים מסגרות `thinking_delta` שטקסט החשיבה שלהן עשוי להיות ריק, וה-Responses API מזרים פריט הגיון אחד אחרי השני. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) מזהה את הפריימים האלה, וכלב השמירה מחדש את התקציב שלו על כל אחד במקום לבטל את התור. הם עדיין לא פלט מודל, כך שסיבוב שמסתיים בהיגיון בלבד עדיין מדווח כריק, וסיבוב שמפסיק להגיב ושולח רק פעימות לב עדיין מעיד על כלב השמירה.
 
-מסגרות `reasoningContentEvent` בינאריות של Kiro עם חתימה לא ריקה משמרות את פעילות ההיגיון הזו דרך המבצע כ- `reasoning_content` delta ריק. החתימה לא מועברת. מטא נתונים, מסגרות לא שלמות וחתימות ריקות לא מפעילים מחדש את תקציב התוכן; פסק הזמן העצמאי של הזרם הפעיל וביטול הלקוח עדיין חלים (`open-sse/executors/kiro/reasoning.ts`).
+מסגרות `reasoningContentEvent` בינאריות של Kiro עם חתימה לא ריקה משמרות את פעילות ההיגיון הזו דרך המבצע כדלתא `reasoning_content` ריקה. החתימה לא מועברת. מטא נתונים, מסגרות לא שלמות וחתימות ריקות לא מפעילים מחדש את תקציב התוכן; פסק הזמן העצמאי של הזרם הפעיל וביטול הלקוח עדיין חלים (`open-sse/executors/kiro/reasoning.ts`).
 
 **מצבי טרמינל (התקררות NOT ):**
 
@@ -121,7 +123,7 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 
 ### ביטול הסכמה לקירור לכל חיבור (`disableCooling`, #2997)
 
-`providerSpecificData.disableCooling === true` שומר על ניתוב של חיבור בכל כשל חולף. השגיאה עדיין רשומה (`lastError`, `errorCode`), אבל:
+`providerSpecificData.disableCooling === true` שומר על ניתוב חיבור בכל כשל חולף. השגיאה עדיין רשומה (`lastError`, `errorCode`), אבל:
 
 - קירור מתמשך אף פעם לא נדבק: `buildMergedConnectionUpdate()` ב- `src/lib/db/providers.ts` מוריד `rateLimitedUntil` עתידי, `testStatus` חולף (`unavailable` / `rate_limited`) ו- `backoffLevel` דרך `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), מה הסופר שהפיק אותם; `setConnectionRateLimitUntil()` הוא No-op;
 - הפעלת הדגל מנקה את מה שכבר נמשך, ו- `clearCoolingForOptedOutConnections()` מטאטא שורות כאלה בעת ההפעלה;
@@ -129,7 +131,7 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 
 מצבי טרמינל (`banned`, `expired`, `credits_exhausted`, `deactivated`) עדיין מוציאים את החיבור, וכך גם ה- Claude "block usage extra use" guard (`lastErrorSource: "extra_usage"`), שהוא מדיניות מפעיל ולא קירור. מנגנוני הספק (מפסק ספק, חלון קירור הספק) אינם מושפעים.
 
-### קיר שימוש Claude OAuth : איפוס מגבלת ההפעלה + הנתיב בעדיפות נמוכה יותר
+### קיר שימוש Claude OAuth : איפוס מגבלת הפעלה של מסלול + בעדיפות נמוכה יותר
 
 **תְחוּם:** חיבור אחד של מנוי Claude (OAuth). שתי התכונות הן** הצטרפות לכל חיבור** (ערוך חיבור → Claude section → `lowPriorityMode` / `autoLimitReset` ב- `providerSpecificData`, שניהם כבויים כברירת מחדל) ושיקוף את הפקודות `/low-priority` ו- `/limit-reset` של Claude Code (חוזה חוט שנלכד מקוד Claude 2.1.263).
 
@@ -144,11 +146,11 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 
 **נתיב בעדיפות נמוכה יותר** (`lowPriorityMode`):
 
-- על הקיר 429 מקבל ההוצאה לפועל את ההצעה ומיד מנסה שוב את** אוֹתוֹ** חשבון עם `anthropic-usage-limit: slow`; הליין נשאר פעיל עד ה- `anthropic-ratelimit-unified-reset` המוכרז (+ 60s grace) וכל בקשה בחלון זה נושאת את הכותרת. ה-429 שיירט אף פעם לא מגיע `handleChatCore`, אז החיבור הוא** לֹא** מכניסים לקירור ואינו מסובב משם.
+- על הקיר 429 מקבל ההוצאה לפועל את ההצעה ומיד מנסה שוב את** אוֹתוֹ** חשבון עם `anthropic-usage-limit: slow`; הליין נשאר פעיל עד ה- `anthropic-ratelimit-unified-reset` המוכרז (+ 60s grace) וכל בקשה בחלון זה נושאת את הכותרת. ה-429 שיירט לעולם לא מגיע `handleChatCore`, אז החיבור הוא** לֹא** מכניסים לקירור ואינו מסובב משם.
 - `anthropic-ratelimit-unified-slow-status` על תגובות מאוחרות יותר: `active` / `not_needed` לשמור על הנתיב; `slot_busy` (429) או `529` המתן ל- `anthropic-ratelimit-unified-slow-retry-after` של השרת (20s ברירת מחדל, clamp 5-600s, ± 30% jitter) ונסה שוב, מוגבל על-ידי `anthropic-ratelimit-unified-slow-max-wait` (20 דקות ברירת מחדל, clamp 1 דקה-6 h) — לאחר שהנתיב מסתיים וחסימת קירור-reaccept-off של 10 דקות. ההמתנה מוגבלת בנוסף על ידי מה שנותר מזמן הקצוב של הבקשה להתחלה במעלה הזרם (`resolveFetchStartTimeout`, 10 דקות כברירת מחדל) מינוס מרווח של 5 שניות: ללא מכסה זו, ברירת המחדל של 20 דקות ה-max-wait תאריך ימים את הבקשה והשינה תבוטל באמצע ההמתנה, תופיע קצה `TimeoutError` במקום + `max_wait` מגניב חינני.
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, גלגול של חלון של 5h, או `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (שמסיים אותו כ- `extra_usage` בכל סטטוס, מכיוון שהעודף בתשלום מכסה כעת את הקיר) מסיים את הנתיב; לאחר מכן התגובה זורמת לנתיב ההתקררות הרגיל. `budget_exhausted` נזכר עד לאיפוס התקציב שהוכרז (≤ 8 ימים).
 - בדיקת הקיר פועלת לאחר 400 ניסיונות חוזרים מונעים של המבצע עצמו (עריכת הקשר, מהדקים thinking/effort, למידה אוטומטית של param), כך שקיר 429 שמופיע רק באחת מאותן ניסיונות חוזרים עדיין יורט במקום להגיע לנתיב הקירור.
-- המצב הוא בזיכרון לכל חיבור (הפעלה מחדש עולה קיר אחד נוסף 429 כדי לקבל מחדש).
+- המצב הוא בזיכרון לכל חיבור (הפעלה מחדש עולה קיר נוסף 429 כדי לקבל מחדש).
 
 **איפוס מגבלת הפעלה** (`autoLimitReset`, נוסה לפני הנתיב כששניהם פועלים):
 
@@ -174,7 +176,7 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 - החלטה טהורה (חוק אחד נקבע לשני הנתיבים): `src/lib/usage/bankedResetPolicy.ts::decideBankedReset()`
 - עבודת רקע: `src/lib/services/bankedResetAutoApply.ts` (החל ב- `src/instrumentation-node.ts`)
 - Claude request-path gate: `src/lib/usage/claudeSessionResetPolicy.ts`, רשום דרך `setClaudeLimitResetPolicy()` ב- `open-sse/services/claudeLimitReset.ts`
-- היסטוריה, קאפות ו-webhook: `src/lib/usage/bankedResetAudit.ts`
+- היסטוריה, מכסים ו-webhook: `src/lib/usage/bankedResetAudit.ts`
 - היסטוריה API: `GET /api/settings/banked-reset-auto/history?limit=50` (אישור ניהול)
 
 **צו החלטה** (הכלל הכושל הראשון הוא הסיבה הרשומה):
@@ -206,7 +208,7 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 
 - רזולוציית TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - סיכה selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- סיכות חדשות: `fill-first`, `priority` ו- `cost-optimized` הצמדו הפעלה חדשה לחשבון הכשיר הראשון בסדר עדיפות (דילוג על חשבונות במכסת הבו-זמניות שלהם), כך שעדיפויות נמוכות יותר יישארו כ-failover בלבד. אסטרטגיות החשבון האחרות מצמידות אותו לחשבון שנעשה בו שימוש פחות לאחרונה (`startsNewSessionsOnLru()`).
+- סיכות חדשות: `fill-first`, `priority` ו- `cost-optimized` הצמדו הפעלה חדשה לחשבון הכשיר הראשון בסדר עדיפות (דילוג על חשבונות במכסת הבו-זמניות שלהם), כך שעדיפויות נמוכות יותר יישארו כ-failover בלבד. `expiry-first` עם `expiryFirstOrder: "deadline"` מצמיד אותו לחשבון שהמכסה שלו מתאפסת תחילה. אסטרטגיות החשבון האחרות, ו- `expiry-first` בסדר ה- `rate` המוגדר כברירת מחדל, מצמידים אותו לחשבון שנעשה בו פחות שימוש לאחרונה (`startsNewSessionsOnLru()`).
 - חילוץ כותרות (גנרי, כל ספק): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - טבלת סיכות מתמשכת: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - הגדרה: `sessionAffinityTtlMs` ( TTL גלובלי ב-ms, `0` משבית) — `src/lib/db/settings.ts`. שונה מה- Codex-only `codexSessionAffinityTtlMs` על-ידי הגירה `124_generic_session_affinity_ttl.sql`, אשר מעביר כל Codex TTL שהוגדר בעבר כברירת המחדל החדשה.
@@ -235,7 +237,7 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 
 התכונה היא הצטרפות לכל מפתח API. מפתח מנוהל חייב להיות בעל היקף `lease:exclusive` ורשימת `allowedConnections` מפורשת שאינה ריקה. כל לקוח HTTP יכול להשתמש בנקודת הקצה של מחזור החיים; אין צורך בשם לקוח, סוכן משתמש, ספק, שיטת OAuth או דגם. חוזה השכירות הוא הבעלים של חיבור, לא דגם, כך ששינוי דגם שומר על המחייב בעוד שהחיבור נשאר כשיר בדרך כלל. כללי מודל, מכסה, בריאות, צינון ורשימת היתרים רגילים נשארים סמכותיים ועשויים להעביר את אותו דור לחיבור זכאי חינמי אחר.
 
-מחזור החיים הוא `POST /api/v1/session-leases` עם פעולות JSON `acquire`, `renew` ו- `release`. בקשות להסקה מנוהלות מציגות את ערך `X-OmniRoute-Lease-Owner` האטום ואת `X-OmniRoute-Lease-Generation` המדויק. הבעלים משתמש ב- `vlo_` ואחריו 43 תווים base64url; רק SHA-256 Hash שלו מאוחסן. כל גדר שיגור סופית מחייבת גם את מפתח API המאומת ID ואת החיבור הפעיל ID. כותרות בקרת החכירה מוסרות מהיומנים, מתמונות הבקשות שמורות ומכותרות המבצעים במעלה הזרם.
+מחזור החיים הוא `POST /api/v1/session-leases` עם פעולות JSON `acquire`, `renew` ו- `release`. בקשות להסקה מנוהלות מציגות את ערך `X-OmniRoute-Lease-Owner` האטום ואת `X-OmniRoute-Lease-Generation` המדויק. הבעלים משתמש ב- `vlo_` ואחריו 43 תווים base64url; רק SHA-256 hash שלו מאוחסן. כל גדר שיגור סופית מחייבת גם את מפתח API המאומת ID ואת החיבור הפעיל ID. כותרות בקרת החכירה מוסרות מהיומנים, מתמונות הבקשות שמורות ומכותרות המבצעים במעלה הזרם.
 
 אם לניתוב רגיל יש מועמדים מנוהלים כשירים אבל כל מועמד פנוי תפוס על ידי חכירה פעילה זרה, OmniRoute מחזירה HTTP `429`, קוד חכירה-קיבולת-לא זמין, מצב המתנה לקיבולת ו- `Retry-After` מוגבל שנגזר מהפקיעה הרלוונטית המוקדם ביותר. זכאות ריקה רגילה אינה טענה על חכירה ושומרת על סמנטיקה של שגיאות הניתוב הקיימת שלה.
 

@@ -68,31 +68,35 @@ Når modelopløsning rapporterer en ukendt model, returnerer OmniRoute HTTP `404
 
 ### Brugerdefinerede overskrifter
 
-| Overskrift               | Retning   | Beskrivelse                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Anmodning | Indstil til `true` for at omgå cache                                                                                                                                                                                                                                                                                                                                    |
-| `x-omniroute-no-memory`  | Anmodning | Indstil til `true` for at springe hukommelses- + -færdighedsinjektion over for denne anmodning (spejler ingen cache; undgår per-call token/cost overhead)                                                                                                                                                                                                               |
-| `x-omniroute-no-log`     | Anmodning | Indstil til `true` for at udelade request/response nyttelast fra opkaldslogger for denne slutningsanmodning (alle chatfamilieruter: Chat-afslutninger, svar, meddelelser, fuldførelser, Gemini). Tidsstempel, model, status, varighed og tokentællinger registreres stadig. Kombiner med `x-omniroute-no-memory` og `x-omniroute-no-cache` for at fravælge fuld indhold |
-| `X-OmniRoute-Progress`   | Anmodning | Indstil til `true` for fremskridtsbegivenheder                                                                                                                                                                                                                                                                                                                          |
-| `X-Session-Id`           | Anmodning | Sticky session nøgle til ekstern session affinitet                                                                                                                                                                                                                                                                                                                      |
-| `x_session_id`           | Anmodning | Understregningsvariant accepteres også (direkte HTTP)                                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Session-Id` | Anmodning | Opkaldsleveret session/conversation -tag (føder også hukommelse). Når det er til stede, vedblivende ordret til `call_logs.session_tag` for per-session omkostningstilskrivning (#8249) — blev aldrig syntetiseret, når fraværende                                                                                                                                       |
-| `Idempotency-Key`        | Anmodning | Dedup nøgle (5s vindue)                                                                                                                                                                                                                                                                                                                                                 |
-| `X-Request-Id`           | Anmodning | Alternativ dedup nøgle                                                                                                                                                                                                                                                                                                                                                  |
-| `x-omniroute-connection` | Anmodning | Fastgør en enkelt-model-anmodning til én udbyderforbindelse (konto) ved hjælp af dens id — se [Kontofastgørelse pr. anmodning](#account-pinning-per-request)                                                                                                                                                                                                            |
-| `x-omniroute-priority`   | Anmodning | Indstil til `background` (uafhængig af store og små bogstaver) for arbejde, der kan udskydes under lokalt ressourcepres. En udeladt overskrift eller enhver anden værdi bruger interaktiv prioritet.                                                                                                                                                                    |
-| `X-OmniRoute-Cache`      | Svar      | `HIT` eller `MISS` (ikke-streaming)                                                                                                                                                                                                                                                                                                                                     |
-| `X-OmniRoute-Idempotent` | Svar      | `true` hvis deduplikeret                                                                                                                                                                                                                                                                                                                                                |
-| `X-OmniRoute-Progress`   | Svar      | `enabled` hvis fremskridtssporing er på                                                                                                                                                                                                                                                                                                                                 |
-| `X-OmniRoute-Session-Id` | Svar      | Effektiv session ID brugt af OmniRoute                                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Request-Id` | Svar      | Anmodningskorrelations-id (når kendt)                                                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Version`    | Svar      | OmniRoute build-version, på svaret på hver klient API -anmodning, der er autoriseret med et gyldigt legitimationsoplysninger, eller tilladt på en instans, der ikke kræver en API nøgle. En anmodning, der afvises, før den når sin rute, får den ikke. Det gør CORS -preflights, WebSocket -forbindelser eller fejl fra selve API -broen heller ikke                   |
-| `X-OmniRoute-Cost-Saved` | Svar      | USD cachen undgået på en HIT (kun cache-hits)                                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Decision`   | Svar      | Routingsporing: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` er kombinationsstrategien eller `single` for en ikke-kombinationsanmodning). Sendes ved afslutningssvar, medmindre svaret åbner før opstrømssvarene (se noten nedenfor)                                                                                                                   |
+| Overskrift               | Retning   | Beskrivelse                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Anmodning | Indstil til `true` for at omgå cache                                                                                                                                                                                                                                                                                                                                       |
+| `x-omniroute-no-memory`  | Anmodning | Indstil til `true` for at springe hukommelses- + -færdighedsinjektion over for denne anmodning (spejler ingen cache; undgår per-call token/cost overhead)                                                                                                                                                                                                                  |
+| `x-omniroute-no-log`     | Anmodning | Indstil til `true` for at udelade request/response nyttelaster fra opkaldsloggene for denne slutningsanmodning (alle chatfamilieruter: Chat-afslutninger, svar, meddelelser, fuldførelser, Gemini). Tidsstempel, model, status, varighed og tokentællinger registreres stadig. Kombiner med `x-omniroute-no-memory` og `x-omniroute-no-cache` for at fravælge fuld indhold |
+| `X-OmniRoute-Progress`   | Anmodning | Indstil til `true` for fremskridtsbegivenheder                                                                                                                                                                                                                                                                                                                             |
+| `X-Session-Id`           | Anmodning | Sticky session nøgle til ekstern session affinitet                                                                                                                                                                                                                                                                                                                         |
+| `x_session_id`           | Anmodning | Understregningsvariant accepteres også (direkte HTTP)                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Session-Id` | Anmodning | Opkaldsleveret session/conversation -tag (føder også hukommelse). Når det er til stede, vedblivende ordret til `call_logs.session_tag` for per-session omkostningstilskrivning (#8249) — blev aldrig syntetiseret, når fraværende                                                                                                                                          |
+| `Idempotency-Key`        | Anmodning | Dedup nøgle (5s vindue)                                                                                                                                                                                                                                                                                                                                                    |
+| `X-Request-Id`           | Anmodning | Alternativ dedup nøgle                                                                                                                                                                                                                                                                                                                                                     |
+| `x-omniroute-connection` | Anmodning | Fastgør en enkelt-modelanmodning til én udbyderforbindelse (konto) ved hjælp af dens id — se [Kontofastgørelse pr. anmodning](#account-pinning-per-request)                                                                                                                                                                                                                |
+| `x-omniroute-priority`   | Anmodning | Indstil til `background` (uafhængig af store og små bogstaver) for arbejde, der kan udskydes under lokalt ressourcepres. En udeladt overskrift eller enhver anden værdi bruger interaktiv prioritet.                                                                                                                                                                       |
+| `X-OmniRoute-Cache`      | Svar      | `HIT` eller `MISS` (ikke-streaming)                                                                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Idempotent` | Svar      | `true` hvis deduplikeret                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Progress`   | Svar      | `enabled` hvis fremskridtssporing er på                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Session-Id` | Svar      | Effektiv session ID brugt af OmniRoute                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Request-Id` | Svar      | Anmodningskorrelations-id (når kendt)                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Version`    | Svar      | OmniRoute build-version, på svaret på hver klient API -anmodning, der er autoriseret med et gyldigt legitimationsoplysninger, eller tilladt på en instans, der ikke kræver en API nøgle. En anmodning, der afvises, før den når sin rute, får den ikke. Det gør CORS -preflights, WebSocket -forbindelser eller fejl fra selve API -broen heller ikke                      |
+| `X-OmniRoute-Cost-Saved` | Svar      | USD cachen undgået på en HIT (kun cache-hits)                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Decision`   | Svar      | Routingsporing: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` er kombinationsstrategien eller `single` for en ikke-kombinationsanmodning). Sendes ved afslutningssvar, medmindre svaret åbner før opstrømssvarene (se noten nedenfor)                                                                                                                      |
 
 > **Når `X-OmniRoute-Decision` mangler:** en streaming-anmodning, der ikke har noget svar efter 1 s (15 s for nogle langsommere udbydere, og for Claude kode på `/v1/messages`) får sine `200` og keepalive-rammer før upstream-svarene, så de overskrifter, der beskriver ruten, kan ikke længere sendes. Det samme gælder for en ikke-streaming anmodning, der venter længere end `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, som er slået fra som standard. `X-OmniRoute-Version` sendes i begge tilfælde.
 
-> **Omlægning af indsats:** når OmniRoute sænker en `reasoning_effort` for et Claude mål (`max` eller `xhigh` til `high` på en model uden det, `minimal` til `none`, hvilket betyder ingen tænkning), bærer svaret `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Headeren er fraværende, når indsatsen holdes som anmodet.
+<!-- -->
+
+> **Omlægning af indsats:** når OmniRoute sænker en `reasoning_effort` for et Claude mål (`max` eller `xhigh` til `high` på en model uden det, `minimal` til `none`, hvilket betyder ingen tænkning), bærer svaret `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Overskriften er fraværende, når indsatsen holdes som anmodet.
+
+<!-- -->
 
 > Nginx note: Hvis du stoler på understregningsoverskrifter (for eksempel `x_session_id`), skal du aktivere `underscores_in_headers on;`.
 
@@ -119,7 +123,7 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **Hvor finder man id'et.** Åbn udbydersiden i dashboardet (** Dashboard → Udbydere → <provider>** ) og klik på `xxxxxxxx…` -id-chippen på en forbindelsesrække — den kopierer hele forbindelses-id'et.
-- **Hvilke anmodninger honorerer det.** Enkeltmodelanmodninger (`provider/model`) på `/v1/chat/completions`, `/v1/messages` og `/v1/responses`. Kombinationer ignorer overskriften: fastgør i stedet en konto pr. kombinationstrin gennem trinnets egen forbindelse.
+- **Hvilke anmodninger honorerer det.** Enkeltmodelanmodninger (`provider/model`) på `/v1/chat/completions`, `/v1/messages` og `/v1/responses`. Kombinationer ignorer overskriften: fastgør i stedet en konto pr. kombinationstrin gennem trinnets egen forbindelse. `/v1/audio/transcriptions` honorerer det også for anmodninger om en enkelt model, bortset fra at en fastgjort forbindelse i cooldown ikke frigiver pinden.
 - **Pinden er streng, ikke en præference.** Den stiftede forbindelse bruges udelukkende. En fejl i anmodningen registrerer kontoens nedkøling, men gør det** ikke** rotere til en søskendekonto hos samme udbyder.
 - **Nedkøling og kvote slipper stiften.** Mens den fastgjorte forbindelse afkøles, kvoten er opbrugt eller blokeret af en kvotepolitik, falder senere anmodninger tilbage til udbyderens andre forbindelser, præcis som ikke-fastgjort trafik.
 - **Ukendte eller deaktiverede id'er mislykkes.** Et id, der ikke er i udbyderens aktive pulje (slettet, deaktiveret eller tilhører en anden udbyder), efterlader ingen kvalificeret konto, så anmodningen mislykkes i stedet for lydløst at dirigere andre steder.
@@ -140,7 +144,11 @@ Kilde: `src/sse/handlers/chat.ts` (header læst), `src/sse/services/auth.ts` og 
 
 > **Faldte anmodningsfelter:** når en opstrøms 400/422 afviser anmodningsfelter og OmniRoute forsøger igen uden dem, bærer svaret `X-OmniRoute-Dropped-Fields` med de slettede feltnavne, kommasepareret og sorteret (f.eks. `seed, service_tier`; per-meddelelsesfelter læst `messages.*.<name>`). Den viser kun navne, aldrig værdier og er fraværende, når intet blev droppet. Streaming og ikke-streaming svar bærer det begge.
 
+<!-- -->
+
 > **Pristelemetrioverskrifter:** ikke-streamende successvar har også `X-OmniRoute-*` cost-telemetri-sættet — `X-OmniRoute-Response-Cost` (USD, fast 10 decimaler; `0.0000000000` for free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` og `X-OmniRoute-Fallback-Attempts` (kun når > og `X-OmniRoute-Request-Id` `X-OmniRoute-Version`. Disse udsendes af chatafslutninger, `/v1/responses`, `/v1/messages`,** og mediernes endepunkter** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` og `/v1/moderations` (koster altid `0`). Medieomkostninger beregnes pr. modalitet (pr. billede, pr. sekund, pr. tegn, pr. søgeenhed), når prisen er tilgængelig, ellers `0` (fail-open).
+
+<!-- -->
 
 > **Cache-hit pris semantik:** på en semantisk cache HIT (`X-OmniRoute-Cache-Hit: true`) foretages der ikke noget opstrømskald, så `X-OmniRoute-Response-Cost` er `0.0000000000` (den** trinvis** omkostningerne ved at servere hittet). original/would-have-been omkostningen rapporteres separat i `X-OmniRoute-Cost-Saved`. Faktureringsforbrugere bør summere `X-OmniRoute-Response-Cost` (hits koster ingenting); cacheanalyse kan samle `X-OmniRoute-Cost-Saved`.
 
@@ -496,7 +504,7 @@ En post har et `pricing` objekt, når OmniRoute kender modellens pris. Prisen ko
 
 ### Model-id-præfikser (`?prefix=`)
 
-De fleste modeller er annonceret under en** udbyderpræfiks** . Hvilket præfiks du får styres af `MODELS_CATALOG_PREFIX_MODE` feature flaget og kan tilsidesættes** pr anmodning** med en forespørgselsparameter — der er nyttig for en klient, der ønsker en ren liste uden at ændre indstillingen for alle andre på serveren:
+De fleste modeller er annonceret under en** udbyderpræfiks** . Hvilket præfiks du får styres af `MODELS_CATALOG_PREFIX_MODE` feature flaget og kan tilsidesættes** pr anmodning** med en forespørgselsparameter — nyttig for en klient, der ønsker en ren liste uden at ændre indstillingen for alle andre på serveren:
 
 ```bash
 GET /v1/models?prefix=alias        # one id per model — the short alias prefix
@@ -568,6 +576,14 @@ no-think/<provider>/<model>
 Valg af dette id (f.eks. i en Claude kodekonfiguration, der altid vedhæfter en `thinking` blok) løser tilbage til den rigtige `<provider>/<model>` med ræsonnement undertrykt — `thinking:{type:"disabled"}` på `/v1/messages` stien, eller `reasoning`/`reasoning_effort` felterne droppet på `/v1/chat/completions` stien. Varianten er kun opført for Claude-familiemodeller, der understøtter tænkning** og** honor `disabled` (så f.eks. adaptive-only-modeller, der afviser `disabled` er udelukket). Operatører kan tvinge varianten til eller fra pr. model via `ModelSpec.noThinkingAlias`.
 
 ---
+
+### Live katalogafstemning
+
+Live-opdagelse gennem registreringsdatabasen-modellernes slutpunkt og importsvaret for den tilsluttede model kan omfatte `discoveryReconciliation` (f.eks. `GET /api/providers/{id}/models?refresh=true`): `providerModelCount`, `discoveredModelCount`, `excludedByPolicy` og `unusableModelCount`. Optællingerne beskriver live upstream-resultatet, før dashboardfiltre eller imported/custom modeller tilføjes. Et tomt livesvar kan stadig rapportere tællinger, selvom et cachelagret eller indbygget katalog returneres som en reserve. Billigere Inference og Inferbase rapporterer deres kendte politikudelukkelser; andre registerparsere rapporterer observerede totaler uden at gætte på, hvorfor en række var ubrugelig. Diagnostikken udelades, når parseren ikke kan etablere opstrømstællingen, eller når en pagineringsgrænse eller gentagen side stopper opdagelsen før slutningen. Allerede hentede modeller returneres stadig.
+
+Operatører kan anmode om `includeExcludedModelIds=true` på anmodningen om live-opdagelse. Dette kræver administrationsgodkendelse og returnerer kun model IDs der er egnet til diagnostik, ikke udbyderlegitimationsoplysninger eller det rå svar. Hvis resultatet overskrider den diagnostiske grænse, sætter det også `excludedModelIdsTruncated`. Standardopdagelse, modelsynkronisering og registrering med `excludeHidden=true` inkluderer ikke ekskluderede IDs.
+
+`GET /v1/models?includeGenerated=true` tilføjer `omniroute_generated: "effort_variant"` på genererede ræsonnement-indsats-aliaser, der allerede er synlige for den, der ringer. Det standard OpenAI-kompatible katalog er uændret.
 
 ## Manifest for provider-plugin
 
@@ -745,7 +761,9 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 > **Genranger udbydernoder:** `POST /v1/rerank` ruter også til OpenAI-kompatible udbydernoder (oMLX, vLLM, Infinity, TEI bag en gateway, …) adresseret som `<node-prefix>/<model>`. Loopback-noder (`localhost`, `127.0.0.1`, `172.16.0.0/12`) er altid kvalificerede, og det samme er værtsnavne, som operatøren lister i `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (f.eks. et Docker/Compose tjenestenavn, såsom `http://reranker:8080/v1`; disse kaldes direkte, aldrig gennem `HTTP(S)_PROXY` eller en forbindelses fastgjorte proxy). Noder på enhver anden vært — a LAN box eller Tailscale peer — er kun kvalificerede, når operatøren aktiverer `RERANK_REMOTE_PROVIDER_NODES` feature flag** og** nodens base URL passerer udbyderens udgående URL politik (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Hukommelsesmotorens genrangeringstrin kalder denne rute over loopback, så den samme regel styrer `rerankProviderModel` i hukommelsesindstillingerne.
 >
-> **Lokale serverformer:** knudepunktet kaldes ved `<base>/v1/rerank` og, på 404, ved `<base>/rerank` (Infinity, TEI). Opstrømslegemet bærer både Cohere/OpenAI stavningen (`documents`, `return_documents`) og TEI -stavningen (`texts`, `return_text`), og opstrømsreaktionen er normaliseret til Cohere konvolutten: TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` fra tynde gateways, og Voyage-stil `{data: [...]}` som alle kommer tilbage til `{results: [{index, relevance_score, document?}]}`, og sorteres efter `top_n`.
+> **Lokale serverformer:** knudepunktet kaldes ved `<base>/v1/rerank` og, på 404, ved `<base>/rerank` (Infinity, TEI). En basis URL hvis sti allerede ender på `/rerank` eller `/reranks` kaldes as-is — ved at tilføje `/v1/rerank` der ville producere en fordoblet sti (`…/v1/reranks/v1/rerank`) på 404s. Opstrømslegemet bærer både Cohere/OpenAI stavningen (`documents`, `return_documents`) og TEI stavningen (`texts`, `return_text`), og opstrømsreaktionen er normaliseret til Cohere kuverten: TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` fra tynde gateways, og Voyage-stil `{data: [...]}` all come back to the client og caped `{results: [{index, relevance_score, document?}]}` `top_n`
+
+<!-- -->
 
 > **Provider-node opdagelse:** modeller på en OpenAI-kompatibel udbyderknude vises i `GET /v1/models` under nodepræfikset. Rækker, der ikke bærer nogen endpoint-metadata (typisk for lokale `/v1/models` lister) arver nodens `apiType`, så en `embeddings` nodes modeller er `type: "embedding"` og en `rerank` nodes modeller er `type: "rerank"` i stedet for som standard at chatte; en eksplicit `supportedEndpoints` på en synkroniseret eller manuelt tilføjet række har stadig forrang.
 
@@ -753,7 +771,7 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 Beslutningsmodeller besvarer indtastede spørgsmål med kalibrerede sandsynligheder i stedet for at generere tekst. De er aldrig chatmodeller, og de to trådformater oversættes aldrig til hinanden:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter -beslutninger, Cloudflare Workers AI, local Ollama, Nace, Liquid AI, LunaRoute). Nace serverer `nace/drex-max-v1.2` og `nace/drex-max-finance`. Flydende AI beslutningsmodeller bruger `liquid/` præfikset (for eksempel `liquid/d1.2`), og LunaRoute tjener `lunaroute/clef-flash` og `lunaroute/djev` (`lr/` virker også). Hver bruger API nøglen til sin egen forbindelse.
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter -beslutninger, Cloudflare Workers AI, local Ollama, Nace, Liquid AI, LunaRoute, EU-Jev, AI SENSE, local Laya). Nace serverer `nace/drex-max-v1.2` og `nace/drex-max-finance`. Flydende AI beslutningsmodeller bruger `liquid/` præfikset (for eksempel `liquid/d1.2`), og LunaRoute tjener `lunaroute/clef-flash` og `lunaroute/djev` (`lr/` virker også). EU-Jev serverer `eu-jev/eu-jeff-latest`, AI SENSE serverer `aisenseapi/clef`, `aisenseapi/nimble` og `aisenseapi/tev1`, og en Laya server serverer `laya/english`, `laya/multilingual` og `laya/typed-decisions`. Hver bruger API nøglen til sin egen forbindelse; AI SENSE og Laya fungerer også uden nøgle.
 - `POST /v1/decisions` — native OpenAI Decisions `{ model, input, questions: [...] }`, betjent af en `openai` -forbindelse. Modellen er `openai/gpt-6-luna` (den bare `gpt-6-luna` virker også). Svarene kommer tilbage i spørgsmålsrækkefølge, uberørt.
 - `GET /v1/systemone/models` — et katalog af begge slags; hver række navngiver sin `api_format` (`systemone` eller `decisions`). `limit` / `after` side den endelige liste. `X-OmniRoute-Catalog-Status` headeren læser `complete`, `partial` eller `unavailable` (503).
 
@@ -786,13 +804,13 @@ POST /v1/responses {
 
 For en OpenAI forbindelse omdanner OmniRoute `persistent_mode: true` til `reasoning.experimental.persistent.deadline: "24h"` og tilføjer `clock` værktøjet, når det mangler. Du kan også selv sende `reasoning.experimental.persistent`. `"24h"` er den eneste accepterede deadline. `reasoning.effort: "persistent"` virker kun på Codex app-serveren. En fast `reasoning.effort`, `truncation` eller `conversation` i samme anmodning returnerer 400, og det samme gør en udbyder, der ikke understøtter tilstanden.
 
-For at følge et svar med dets id skal du oprette det med `background: true` og uden streaming. På Codex app-serveren kræver dette også persistent tilstand. Streamede svar spores ikke, så disse ruter returnerer 404 for dem. På OpenAI skal du bruge en forbindelse med standardbasen URL og en katalogmodel, der understøtter Responses API: en anmodning, som OmniRoute skal sende gennem Chat-afslutninger, mister `background` og fuldføres i det oprindelige opkald.
+For at følge et svar ved dets id skal du oprette det med `background: true` og uden streaming. På Codex app-serveren kræver dette også persistent tilstand. Streamede svar spores ikke, så disse ruter returnerer 404 for dem. På OpenAI skal du bruge en forbindelse med standardbasen URL og en katalogmodel, der understøtter Responses API: en anmodning, som OmniRoute skal sende gennem Chat-afslutninger, mister `background` og fuldføres i det oprindelige opkald.
 
 - `GET /v1/responses/{id}` returnerer sin nuværende status. Outputtet fra en Codex app-server-tur er kun tilgængelig, mens OmniRoute processen, der startede den, stadig holder turen i op til 24 timer efter den slutter; efter en genstart kommer status tilbage med en tom udgang. Hvis anmodningslogning er slået fra for API nøglen, er `output` altid tom.
 - `POST /v1/responses/{id}/cancel` annullerer det.
 - `POST /v1/responses/{id}/steer` med `{ "input": "..." }` sender nye instruktioner til en kørende Codex app-server tur. OpenAI forbindelser returnerer 400 (`persistent_steering_unsupported`).
 
-En API nøgle kan kun læse, annullere eller styre de svar, den har skabt; ethvert andet id returnerer 404. Opkald går til den forbindelse, der skabte svaret, og falder aldrig over på en anden konto. OmniRoute gemmer routing-metadata for disse svar, ikke prompten, outputtet eller legitimationsoplysningerne.
+En API nøgle kan kun læse, annullere eller styre de svar, den har skabt; ethvert andet id returnerer 404. Opkald går til den forbindelse, der skabte svaret, og falder aldrig over på en anden konto. OmniRoute gemmer routing-metadata for disse svar, ikke prompten, outputtet eller legitimationsoplysninger.
 
 ### Dedikerede udbyderruter
 
@@ -925,34 +943,23 @@ Omkostningsregnskab er det flade register `costPerQuery` undtagen Exa, som følg
 
 ---
 
-## Web Fetch API
+## Web Hent API
 
-Hent indhold fra en URL via en konfigureret web-fetch-udbyder (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Uddrag indhold fra en URL via en konfigureret webhentningsudbyder (Firecrawl, Jina Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract, Keenable Fetch, DeepSeek Fetch, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
 
-Parallel Extract (`parallel-search`, samme API-nøgle som Parallel Search) returnerer kun Markdown — enhver anden `format` giver en `400` — og begrænser indholdet til 100.000 tegn. Når selve målsiden ikke kan udtrækkes, rapporterer upstream-tjenesten det i et HTTP 200-svar; OmniRoute eksponerer det som en `422` med en fast meddelelse.
+Parallel Extract (`parallel-search`, samme API nøgle som Parallel Search) returnerer kun Markdown — enhver anden `format` er en `400` — og begrænser indholdet til 100.000 tegn. Når selve målsiden ikke kan udtrækkes, rapporterer upstream det inde i en HTTP 200; OmniRoute viser det som en `422` med en fast besked.
 
-Keenable Fetch (`keenable-search`) returnerer også kun Markdown (enhver anden `format` giver en `400`) og begrænser indholdet til 100.000 tegn. Den fungerer uden en nøgle: en eksplicit `provider: "keenable-search"`-anmodning uden en forbindelse bruger Keenables nøglefri endpoint (ratebegrænsninger pr. IP). En konfigureret nøgle ophæver kun disse begrænsninger; automatisk valg bruger kun Keenable, når en nøgle er konfigureret.
+Keenable Fetch (`keenable-search`) returnerer også kun Markdown (enhver anden `format` er en `400`) og begrænser indholdet til 100.000 tegn. Det fungerer uden en nøgle: en eksplicit `provider: "keenable-search"` -anmodning uden forbindelse bruger Keenables nøgleløse slutpunkt (per-IP-hastighedsgrænser). En konfigureret nøgle løfter kun disse grænser; auto-select bruger kun Keenable, når en nøgle er konfigureret.
 
-| Method | Path            | Description                                              |
-| ------ | --------------- | -------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | Hent/scrap en URL — body valideres af `v1WebFetchSchema` |
+| Metode | Sti             | Beskrivelse                                               |
+| ------ | --------------- | --------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | Fetch/scrape a URL — krop valideret af `v1WebFetchSchema` |
 
-**Godkendelse:** Bearer API-nøgle (`extractApiKey` + `isValidApiKey`). Politikken håndhæves via `enforceApiKeyPolicy`.
+**Auth:** Bærer API nøgle (`extractApiKey` + `isValidApiKey`). Politik håndhæves via `enforceApiKeyPolicy`.
 
-Navngivne kombinationer bruger [`model`-routingkontrakten](#named-searchfetch-combinations)
-ovenfor, samtidig med at fetch-specifikke indstillinger og svar bevares.
+Navngivne kombinationer bruger [`model` -routingkontrakten](#named-searchfetch-combinations) ovenfor, og bevarer hente-specifikke muligheder og svar.
 
-**Kvotebevidst fallback (#8297):** når hverken `provider` eller `model` er angivet, gennemløbes puljen
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) i fast
-prioritetsrækkefølge (fill-first) — en ratebegrænset, men konfigureret udbyder springes over
-i stedet for at afbryde anmodningen, og en genforsøgsbar upstream-fejl/kvotefejl
-(HTTP 429 altid; 402/403 for Firecrawl/Tavily/TinyFish-kvotestil på gratis niveauer —
-ikke for Jina Reader og aldrig ved en almindelig 400-bad request) går videre til den
-næste uprøvede udbyder med legitimationsoplysninger på anmodningstidspunktet. Når alle udbydere i
-puljen er opbrugt, returnerer endpointet en enkelt `429` (med en `Retry-After`-
-header) i stedet for den tidligere generiske `400`. Når der anmodes om en eksplicit `provider`, er der **ingen** lydløs fallback — en ratebegrænset eller fejlende eksplicit udbyder viser sin egen fejl (`429` ved ratebegrænsning, ellers upstream-statussen).
+**Kvotebevidst fallback (#8297):** når hverken `provider` eller `model` er givet, er puljen (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` → `nimble-search` → `parallel-search` → `keenable-search` → `deepseek-search` → `outcrawl` → `fastcrw`; `context7` og `aimlapi` svar fast prioritet kun, når en forespørgsel angiver dem a-first) ( — af en forespørgsel) rate-limited-men-konfigureret udbyder springes over i stedet for at kortslutte anmodningen, og en retryable/quota upstream-fejl (HTTP 429 altid; 402/403 for Firecrawl/Tavily/TinyFish kvote-stil gratis niveauer — ikke for Jina Reader, og aldrig for en almindelig 400 dårlig anmodning) falder igennem til den næste uafprøvede leverandør-anmodning. Når hver udbyder i puljen er opbrugt, returnerer slutpunktet en enkelt `429` (med en `Retry-After` header) i stedet for den tidligere generiske `400`. Når der anmodes om en eksplicit `provider`, er der** ingen** Silent fallback — en hastighedsbegrænset eller svigtende eksplicit udbyder viser sin egen fejl (`429` hvis hastighedsbegrænset, ellers upstream-status).
 
 ---
 
@@ -1271,7 +1278,7 @@ På en kompatibel udbyderknude gemmer skrivestierne (`POST`, `PUT`, `PATCH`, `DE
 
 Custom Chat Completions noder tilpasser eksplicitte begrundelsesopt-outs til upstream backend. En vellykket forbindelsestest vælger automatisk chat-skabelonkontroller for hver eksakt model ID hvis `/models` indtastning beviser en anerkendt `owned_by` værdi: `vllm`, `sglang` eller `llamacpp`. Gennemsigtige OpenAI-kompatible indpakninger kan bevare den oprindelige modelindgang inde i et indlejret `openai` objekt; detektion følger op til tre sådanne konvolutter. Modeller med manglende, ukendt eller modstridende ejerskab bevarer almindelig OpenAI adfærd. Detektion genbruger den eksisterende kataloganmodning, genererer ingen færdiggørelsestokens og ugyldiggøres, når forbindelsens slutpunkt ændres.
 
-For at fastgøre adfærden for en backend, der ikke afslører disse metadata, skal du bruge den eksisterende delvise udbyderopdatering API:
+For at fastgøre adfærden for en backend, der ikke eksponerer disse metadata, skal du bruge den eksisterende delvise udbyderopdatering API:
 
 ```json
 {
@@ -1293,14 +1300,14 @@ Claude Code auto-mode classifier anmoder om standard native thinking til deaktiv
 
 ### Routing & Config
 
-| Slutpunkt             | Metode      | Beskrivelse                        |
-| --------------------- | ----------- | ---------------------------------- |
-| `/api/models`         | GET/PUT     | Modelliste / alias opdatering      |
-| `/api/models/alias`   | GET/POST    | Model aliaser                      |
-| `/api/models/catalog` | GET         | Alle modeller efter udbyder + type |
-| `/api/combos*`        | Forskellige | Combo styring                      |
-| `/api/keys*`          | Forskellige | API nøglestyring                   |
-| `/api/pricing`        | GET         | Model prisfastsættelse             |
+| Slutpunkt             | Metode         | Beskrivelse                        |
+| --------------------- | -------------- | ---------------------------------- |
+| `/api/models`         | GET/PUT        | Modelliste / alias opdatering      |
+| `/api/models/alias`   | GET/PUT/DELETE | Model aliaser                      |
+| `/api/models/catalog` | GET            | Alle modeller efter udbyder + type |
+| `/api/combos*`        | Forskellige    | Combo styring                      |
+| `/api/keys*`          | Forskellige    | API nøglestyring                   |
+| `/api/pricing`        | GET            | Model prisfastsættelse             |
 
 #### Modelgrænse herkomst
 
@@ -1357,7 +1364,7 @@ Implementering: `getResolvedModelCapabilitiesWithLimitSources()` i `src/lib/mode
 | `scopes`                                    | række af strenge, op til 32                                             |                                                                                                                                                                                                                                                                      |
 | `allowedEndpoints`                          | række af strenge, op til 20                                             |                                                                                                                                                                                                                                                                      |
 | `streamDefaultMode`                         | `legacy` \| `json`                                                      |                                                                                                                                                                                                                                                                      |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                    | Se [Per-tast cache bypass](#per-key-cache-bypass)                                                                                                                                                                                                                    |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                    | Se [Per-tast cache omgåelse](#per-key-cache-bypass)                                                                                                                                                                                                                  |
 | `compressionEnabled`                        | boolesk                                                                 |                                                                                                                                                                                                                                                                      |
 | `codexServiceMode`                          | en af Codex -servicetilstandene                                         |                                                                                                                                                                                                                                                                      |
 | `disableNonPublicModels`                    | boolesk                                                                 |                                                                                                                                                                                                                                                                      |
@@ -1424,7 +1431,7 @@ Ledelsens sundhedsrespons inkluderer `resourcePressure` med vagtens sværhedsgra
 
 GET -forespørgsel: påkrævet `handle`; valgfri `variant` (`preview`, `standard`, `detail`), `limit` (1-8; legacy `frames` accepteres, men kan ikke kombineres med `limit`), nul-baseret `page` og `start`/`end` sekunder. Når begge fokusgrænser er angivet, skal `end` være større end `start`. Duplicate/unknown forespørgselsnøgler afvises. Succesfulde svar indeholder `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` og valgfri `focusWindow`; no-store JSON er begrænset til 32 MiB inklusive Base64. Overdimensioneret output returnerer 413; anmod om færre rammer.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` returnerer `{ "removed": 0|1 }`. Ukendt, udløbet og krydsnøgle GETs er 404-svar, der ikke kan skelnes; cross-key DELETE kan ikke fjerne ejerens indtastning. Deaktiveret adgang returnerer 403, missing/invalid -godkendelse 401, ugyldige forespørgsler 400, annullering 499 og midlertidige fejl 503. Håndtagene er proceslokale, udløber efter ti minutter og overlever ikke en genstart. Nye håndtag bruger `v1.` plus et 32-byte tilfældigt Base64URL token; kun token-hashes bevares. Legacy 64-hex tokens forbliver syntaktisk læsbare for kompatibilitet. Se [Video Bridge autoværn](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) for oplysninger om samtykke, kvoter og variantafledning.
+`DELETE /api/v1/video-bridge/drilldown?handle=...` returnerer `{ "removed": 0|1 }`. Ukendt, udløbet og krydsnøgle GETs er 404-svar, der ikke kan skelnes; cross-key DELETE kan ikke fjerne ejerens indtastning. Deaktiveret adgang returnerer 403, missing/invalid -godkendelse 401, ugyldige forespørgsler 400, annullering 499 og midlertidige fejl 503. Håndtagene er proceslokale, udløber efter ti minutter og overlever ikke en genstart. Nye håndtag bruger `v1.` plus et 32-byte tilfældigt Base64URL token; kun token-hashes bevares. Legacy 64-hex tokens forbliver syntaktisk læsbare for kompatibilitet. Se [videobroens autoværn](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) for oplysninger om samtykke, kvoter og variantafledning.
 
 ### Backup & Export/Import
 
@@ -1505,9 +1512,9 @@ GET -svaret inkluderer `agents[]` (id, navn, binær, version, installeret, proto
 
 ### Politikker
 
-| Slutpunkt       | Metode          | Beskrivelse                   |
-| --------------- | --------------- | ----------------------------- |
-| `/api/policies` | GET/POST/DELETE | Administrer routingpolitikker |
+| Slutpunkt       | Metode   | Beskrivelse                                                                                                       |
+| --------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| `/api/policies` | GET/POST | Liste identifikatorer låst ude af mislykkede forsøg (GET) eller lås en op (POST `{action: "unlock", identifier}`) |
 
 ### Overholdelse
 
@@ -1598,28 +1605,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transskriber lydfiler ved hjælp af enhver konfigureret STT-udbyder. Det første sti-
-segment vælger den native udbyder (`openai/…`, `deepgram/…`). Gateways, der
-videredistribuerer en anden leverandørs model, bruger et kvalificeret id
-(`openrouter/deepgram/nova-3`).
+Transskriber lydfiler ved hjælp af enhver konfigureret STT udbyder. Det første stisegment vælger den oprindelige udbyder (`openai/…`, `deepgram/…`). Gateways, der reeksporterer en anden leverandørs model, bruger et kvalificeret id (`openrouter/deepgram/nova-3`).
 
-Vælg **Codex Transcribe (OAuth)** under fanen **Tale til tekst**, eller send
-`model=cx/transcribe` (`codex/transcribe` fungerer også). OmniRoute genbruger en
-eksisterende Codex OAuth-forbindelse og sender optagelsen til ChatGPT's interne
-transskriptionsendepunkt.
+Vælge**Codex Transskriber (OAuth)** i** Tale til tekst** fanen, eller send `model=cx/transcribe` (`codex/transcribe` virker også). OmniRoute genbruger en eksisterende Codex OAuth forbindelse og sender optagelsen til ChatGPT interne transskriptionsslutpunkt.
 
-> **Uofficielt endepunkt.** Dette er ikke en dokumenteret OpenAI API. Lyden sendes til
-> OpenAI under Codex OAuth-kontoen (gennem forbindelsens konfigurerede proxy), og
-> endepunktet kan ændres eller holde op med at fungere uden varsel. Det er kun
-> tilvalgsbaseret efter model: `cx/transcribe` vælges aldrig automatisk. Brug det kun
-> til lyd, som du har tilladelse til at sende til OpenAI.
+> **Uofficielt slutpunkt.** Dette er ikke en dokumenteret OpenAI API. Lyden sendes til OpenAI under Codex OAuth kontoen (via forbindelsens konfigurerede proxy), og endepunktet kan ændres eller stoppe med at fungere uden varsel. Det er kun tilvalg efter model: `cx/transcribe` er aldrig automatisk valgt. Brug det kun til lyd, som du er autoriseret til at sende til OpenAI.
 
-Denne model accepterer en multipart `file` på op til 25 MiB og 120 sekunder. Det
-valgfri `response_format` er `json` (standard med et `text`-felt) eller `text`. Sprog,
-prompts, tidsstempler og undertekstformater understøttes ikke. FFmpeg konverterer
-lyden lokalt til mono 16 kHz PCM16 WAV. FFmpeg skal være på `PATH`: standard-
-Docker-imaget indeholder det ikke, så byg med `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Uden FFmpeg mislykkes anmodningen med 503.
+Denne model accepterer en multipart `file` op til 25 MiB og 120 sekunder. Den valgfrie `response_format` er `json` (standard, med et `text` -felt) eller `text`. Sprog, prompter, tidsstempler og undertekstformater understøttes ikke. FFmpeg konverterer lyden lokalt til mono 16 kHz PCM16 WAV. FFmpeg skal være på `PATH`: standard Docker billedet inkluderer det ikke, så byg med `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Uden FFmpeg mislykkes anmodningen med 503.
 
 **Anmodning:**
 
@@ -1627,7 +1619,7 @@ Uden FFmpeg mislykkes anmodningen med 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Svar:**
@@ -1635,26 +1627,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Eksempel på model-id'er:** `openai/whisper-1` (kræver en OpenAI-nøgle),
-`openrouter/deepgram/nova-3` (kræver en OpenRouter-nøgle),
-`deepgram/nova-3` (kræver en native Deepgram-nøgle). En anmodning med
-`deepgram/nova-3` uden præfiks bruger **ikke** OpenRouter.
+**Eksempel på model-id'er:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Præfikset vælger udbyderen. Når denne udbyder ikke har nogen nøgle, går anmodningen til den første tilsluttede udbyder, der viser den samme model, og som din API nøgle ikke blokerer, så `deepgram/nova-3` går gennem OpenRouter hvis kun OpenRouter har en nøgle. Lyd for en tilpasset udbyder forbliver hos denne udbyder.
 
 **Understøttede formater:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** filbaseret transskription over Gemini Live-
-WebSocket (kræver en Gemini API-nøgle). Uploaden konverteres til 16 kHz mono PCM med `ffmpeg`
-(skal være på `PATH`, medmindre filen allerede er en 16 kHz mono PCM WAV), streames til sessionen, og
-den færdigbehandlede tekst returneres som `{ "text": "..." }`. Valgfrie `language`- og `prompt`-
-formularfelter videresendes. Grænser: uploads på over 25 MiB eller dekodet lyd, der varer længere
-end 10 minutter, svarer med `413`; en konvertering, der kører længere end 60 s, afsluttes og svarer
-med `504`. API-nøglen sendes kun i headeren `x-goog-api-key`, aldrig i WebSocket-URL'en.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** brug `json` formatet med `gpt-transcribe`. Det kræver gentagne `languages[]` og `keywords[]` -formfelter; en enkelt `language` videresendes som `languages[]`. For tidsstempler, `verbose_json`, `srt` eller `vtt`, brug `whisper-1`, som OpenAI lukker ned den 2027-02-26 sammen med `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** fil-mode transskription over Gemini Live WebSocket (kræver en Gemini API nøgle). Uploaden konverteres til 16 kHz mono PCM med `ffmpeg` (skal være på `PATH`, medmindre filen allerede er en 16 kHz mono PCM WAV), streames til sessionen, og den afsluttede tekst returneres som `{ "text": "..." }`. Valgfri `language` og `prompt` -formularfelter videresendes. Grænser: uploads over 25 MiB eller afkodet lyd længere end 10 minutter svar `413`; en konvertering, der løber længere end 60 s, dræbes og besvarer `504`. API nøglen sendes kun i `x-goog-api-key` headeren, aldrig i WebSocket URL.
 
 ---
 
@@ -1755,6 +1738,8 @@ Content-Type: application/json
 ```
 
 > **Skema noter** (`setBudgetSchema`): `apiKeyId` er påkrævet; mindst én af `dailyLimitUsd`, `weeklyLimitUsd` eller `monthlyLimitUsd` skal være større end nul. Valgfrie felter: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Den gamle `{keyId, limit, period}` form returnerer `400 Bad Request`.
+
+<!-- -->
 
 > Hver grænse over nul håndhæves over sin egen periode (dag, uge, der starter mandag, kalendermåned; UTC, forskudt med `resetTime`). `resetInterval` vælger den periode, som oversigten og advarselsrapporten om. En ældre regel gælder stadig oven i købet: Når `resetInterval` er `weekly` eller `monthly`, og den periodes grænse er nul, tjekkes `dailyLimitUsd` også mod hele periodens forbrug. En afvist anmodnings `Retry-After` er nulstillingen af grænsen, der afviser den; når flere gør det, senest.
 
@@ -1880,24 +1865,24 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ---
 
-## Administrationsproxyer
+## Ledelsesfuldmagter
 
-Udgående HTTP(S)/SOCKS-proxyer, der kan tildeles udbydere, konti eller globalt.
+Udgående HTTP(S)/SOCKS proxyer, der kan tildeles til udbydere, konti eller globalt.
 
-| Metode | Sti                                          | Beskrivelse                                                                                                                                               |
-| ------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/management/proxies`                 | Vis proxyer (med `?id=` returneres én; med `?id=&where_used=1` returneres tildelingsgrafen)                                                               |
-| POST   | `/api/v1/management/proxies`                 | Opret proxy — body valideres af `createProxyRegistrySchema`                                                                                               |
-| PATCH  | `/api/v1/management/proxies`                 | Opdater proxy — body valideres af `updateProxyRegistrySchema` (kræver `id`)                                                                               |
-| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Slet proxy (brug `force=1` for at frigøre tildelinger)                                                                                                    |
-| GET    | `/api/v1/management/proxies/assignments`     | Vis tildelinger — kan filtreres efter `proxy_id`, `scope`, `scope_id`; send `resolve_connection_id=<id>` for at finde den aktive proxy for en forbindelse |
-| PUT    | `/api/v1/management/proxies/assignments`     | Tildel — body valideres af `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Rydder dispatcher-cachen                                              |
-| PUT    | `/api/v1/management/proxies/bulk-assign`     | Tildel samlet — body valideres af `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                           |
-| GET    | `/api/v1/management/proxies/health?hours=24` | Samlet proxystatus (antal succeser/fejl, latenstid) over et tidsinterval                                                                                  |
+| Metode | Sti                                          | Beskrivelse                                                                                                                                              |
+| ------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/management/proxies`                 | Liste proxyer (med `?id=` returnerer én; med `?id=&where_used=1` returnerer tildelingsgrafen)                                                            |
+| POST   | `/api/v1/management/proxies`                 | Opret proxy — body valideret af `createProxyRegistrySchema`                                                                                              |
+| PATCH  | `/api/v1/management/proxies`                 | Opdater proxy — body valideret af `updateProxyRegistrySchema` (kræver `id`)                                                                              |
+| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Slet proxy (brug `force=1` til at frakoble opgaver)                                                                                                      |
+| GET    | `/api/v1/management/proxies/assignments`     | Liste tildelinger — filtrerbare efter `proxy_id`, `scope`, `scope_id`; pass `resolve_connection_id=<id>` for at løse den aktive proxy for en forbindelse |
+| PUT    | `/api/v1/management/proxies/assignments`     | Tildel — body valideret af `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Rydder afsenderens cache                                             |
+| PUT    | `/api/v1/management/proxies/bulk-assign`     | Massetildeling af — body valideret af `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                      |
+| GET    | `/api/v1/management/proxies/health?hours=24` | Samlet proxy-sundhed (success/fail -tal, latens) over et vindue                                                                                          |
 
-**Godkendelse:** Administrationssession/API-nøgle på alle ruter (`requireManagementAuth`).
+**Auth:** management session/API -tast på hver rute (`requireManagementAuth`).
 
-> Opgavebeskrivelsens `POST /api/v1/management/proxies/[id]/assignments` og `POST /api/v1/management/proxies/[id]/health` leveres af de flade `/assignments`- og `/health`-ruter, der vises ovenfor — der findes ingen underordnede ruter pr. id i kodebasen.
+> Der er ingen per-id underruter. Brug de flade `/assignments` og `/health` -ruter ovenfor.
 
 ---
 
@@ -1938,22 +1923,21 @@ Se den fulde konceptuelle reference og standardværdierne for afbrydere i [`CLAU
 
 ## Færdigheder
 
-Færdighedsramme til udvidelse af OmniRoute med brugerdefinerede eksekverbare handlere samt integrationer til markedspladser.
+Skill framework for extending OmniRoute with custom executable handlers, plus marketplace integrations.
 
-| Metode | Sti                               | Beskrivelse                                                                                                                       |
-| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/skills`                     | Vis installerede færdigheder — kan filtreres efter `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, pagineret   |
-| GET    | `/api/skills/[id]`                | Hent én færdighed                                                                                                                 |
-| PUT    | `/api/skills/[id]`                | Opdater færdighed (navn, beskrivelse, tilstand, skema, handler, tags)                                                             |
-| DELETE | `/api/skills/[id]`                | Afinstaller en færdighed                                                                                                          |
-| POST   | `/api/skills/install`             | Installer en færdighed fra et råt manifest — body: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
-| GET    | `/api/skills/executions`          | Vis nylige udførelser af færdigheder (revisionsspor med input/output og varighed)                                                 |
-| GET    | `/api/skills/marketplace?q=...`   | Søg i og vis populære færdigheder fra SkillsMP-markedspladsen (kræver indstillingen `skillsmpApiKey`)                             |
-| POST   | `/api/skills/marketplace/install` | Installer en færdighed efter id fra SkillsMP                                                                                      |
-| GET    | `/api/skills/skillssh?q=&limit=`  | Søg i registreringsdatabasen skills.sh                                                                                            |
-| POST   | `/api/skills/skillssh/install`    | Installer en færdighed efter id fra skills.sh                                                                                     |
+| Metode | Sti                               | Beskrivelse                                                                                                                                |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/skills`                     | Liste over installerede færdigheder — der kan filtreres efter `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, pagineret |
+| PUT    | `/api/skills/[id]`                | Aktiver eller deaktiver en færdighed, eller indstil dens tilstand (`enabled`, `mode`)                                                      |
+| DELETE | `/api/skills/[id]`                | Afinstaller en færdighed                                                                                                                   |
+| POST   | `/api/skills/install`             | Install a skill from a raw manifest — body: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`                 |
+| GET    | `/api/skills/executions`          | Liste over de seneste færdighedsudførelser (revisionsspor med inputs/outputs/duration)                                                     |
+| GET    | `/api/skills/marketplace?q=...`   | Search/popular liste fra SkillsMP markedspladsen (kræver `skillsmpApiKey` indstilling)                                                     |
+| POST   | `/api/skills/marketplace/install` | Installer en færdighed efter id fra SkillsMP                                                                                               |
+| GET    | `/api/skills/skillssh?q=&limit=`  | Søg i skills.sh registret                                                                                                                  |
+| POST   | `/api/skills/skillssh/install`    | Installer en færdighed efter id fra skills.sh                                                                                              |
 
-**Godkendelse:** administrationssession/API-nøgle. Ruter til søgning på markedspladser accepterer enten administrationsgodkendelse eller en Bearer API-nøgle (`isAuthenticated`).
+**Auth:** ledelse session/API nøgle. Markedspladsens søgeruter accepterer enten administrationsgodkendelse eller en bærer API nøgle (`isAuthenticated`).
 
 ---
 
@@ -2050,22 +2034,22 @@ Returnerer det offentlige A2A-agentkort (navn, beskrivelse, funktioner, skill-ka
 
 ---
 
-## Cloud, evalueringer og Assess
+## Cloud, Evals & Assess
 
-| Method | Path | Beskrivelse |
+| Metode | Sti | Beskrivelse |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | Bekræft en Bearer-nøgle, og returner maskerede udbyderforbindelser samt modelaliaser til cloud-synkroniseringsklienter |
-| POST | `/api/cloud/credentials/update` | Opdater krypterede legitimationsoplysninger for en cloud-synkroniseret udbyder |
-| POST | `/api/cloud/model/resolve` | Opløs et logisk model-id til en konkret udbyder/model ved hjælp af den lokale routingtabel |
-| GET | `/api/cloud/models/alias` | List modelaliaser, som de eksponeres til cloud-synkronisering |
-| GET | `/api/assess` | Læs de seneste vurderingskategoriseringer (pr. udbyder/model) |
+| POST | `/api/cloud/auth` | Bekræft en bærernøgle og returner maskerede udbyderforbindelser + modelaliasser for cloud-synkroniseringsklienter |
+| PUT | `/api/cloud/credentials/update` | Opdater krypterede legitimationsoplysninger for en sky-synkroniseret udbyder |
+| POST | `/api/cloud/model/resolve` | Løs en logisk model-id til en konkret provider/model ved hjælp af den lokale routingtabel |
+| GET | `/api/cloud/models/alias` | Vis modelaliasser, som er udsat for skysynkronisering |
+| GET | `/api/assess` | Læs seneste vurderingskategoriseringer (per-provider/model) |
 | POST | `/api/assess` | Kør en vurdering — body: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | List indbyggede evalueringspakker + de seneste kørsler |
-| POST | `/api/evals` | Udløs en evalueringskørsel |
-| POST | `/api/evals/suites` | Opret en brugerdefineret evalueringspakke — body valideres af `evalSuiteSaveSchema` |
-| GET | `/api/evals/suites/[id]` | Hent en brugerdefineret evalueringspakke |
+| GET | `/api/evals` | Liste indbyggede eval suiter + seneste kørsler |
+| POST | `/api/evals` | Udløs et evalløb |
+| POST | `/api/evals/suites` | Opret en brugerdefineret eval suite — body valideret af `evalSuiteSaveSchema` |
+| GET | `/api/evals/suites/[id]` | Hent en brugerdefineret eval suite |
 
-**Godkendelse:** `/api/cloud/auth` validerer en Bearer-nøgle direkte og returnerer kun den maskerede nøgle og `projectId` for hver forbindelse ved en nøgle med scopet `manage` / `admin`; de øvrige `/api/cloud/*`-, `/api/evals/*`- og `/api/assess`-ruter kræver management-session/API-nøgle. POST til `/api/assess` bruger `validateBody` med et diskrimineret union-scope-schema.
+**Auth:** `/api/cloud/auth` validerer en bærernøgle direkte og returnerer den maskerede nøgle og `projectId` for hver forbindelse kun for en nøgle med `manage` / `admin` -omfanget; de andre `/api/cloud/*`, `/api/evals/*`, og `/api/assess` ruter kræver administration session/API nøgle. `/api/assess` POST bruger `validateBody` med et diskrimineret unionsomfangsskema.
 
 ---
 
@@ -2223,41 +2207,39 @@ Kun administratorendepunkter til operationel administration.
 
 ---
 
-## Administration af CLI-værktøjer
+## CLI Værktøjsstyring
 
-Administrer CLI-værktøjer, der integreres med OmniRoute (antigravity, commandCode,
-devin-cli osv.). Se [Udbyderreference](./PROVIDER_REFERENCE.md) for den fulde liste.
+Administrer CLI -værktøjer, der integreres med OmniRoute (antigravity, commandCode, devin-cli osv.). Se [udbyderreference](./PROVIDER_REFERENCE.md) for den fulde liste.
 
-| Metode | Sti                                     | Beskrivelse                                                                                                                                                                      |
-| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/cli-tools/all-statuses`           | Status for alle CLI-værktøjer (installeret, version, senest set)                                                                                                                 |
-| GET    | `/api/cli-tools/status`                 | Statusdetaljer for ét CLI-værktøj (`?tool=`-forespørgsel)                                                                                                                        |
-| POST   | `/api/cli-tools/apply`                  | Skriv et værktøjs genererede konfiguration (`dryRun` viser en forhåndsvisning; `422` + `containerEphemeralTarget` ved containerisering; `migration` angiver en ældre Codex-YAML) |
-| GET    | `/api/cli-tools/backups`                | Vis sikkerhedskopier af CLI-værktøjers konfigurationer                                                                                                                           |
-| POST   | `/api/cli-tools/backups`                | Opret en sikkerhedskopi af alle CLI-værktøjers konfigurationer                                                                                                                   |
-| POST   | `/api/cli-tools/backups`                | Gendan: det samme slutpunkt med `{tool, backupId}` i brødteksten gendanner den pågældende sikkerhedskopi                                                                         |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Status for Antigravity MITM-proxyen (CLI-værktøjet "antigravity-mitm")                                                                                                           |
-| POST   | `/api/cli-tools/antigravity-mitm/alias` | Konfigurer antigravity-mitm-aliaser                                                                                                                                              |
+| Metode | Sti                                     | Beskrivelse                                                                                                                                                     |
+| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/cli-tools/all-statuses`           | Status for alle CLI -værktøjer (installeret, version, sidst set)                                                                                                |
+| GET    | `/api/cli-tools/status`                 | Statusdetaljer for ét CLI værktøj (`?tool=` forespørgsel)                                                                                                       |
+| POST   | `/api/cli-tools/apply`                  | Skriv et værktøjs genererede konfiguration (`dryRun` previews; `422` + `containerEphemeralTarget` når containeriseret; `migration` noterer en ældre Codex YAML) |
+| GET    | `/api/cli-tools/backups`                | Liste over sikkerhedskopier af CLI -værktøjskonfigurationer                                                                                                     |
+| POST   | `/api/cli-tools/backups`                | Opret en sikkerhedskopi af alle CLI -værktøjskonfigurationer                                                                                                    |
+| POST   | `/api/cli-tools/backups`                | Gendan: samme endepunkt med `{tool, backupId}` i kroppen gendanner den sikkerhedskopi                                                                           |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM proxy-status ("antigravity-mitm" CLI værktøjet)                                                                                                |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Liste antigravity-mitm aliaser (`?tool=` begrænser dem til ét værktøj)                                                                                          |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Konfigurer antigravity-mitm aliaser                                                                                                                             |
 
-**Godkendelse:** Kræver administrationssession.
+**Auth:** Kræver ledelsessession.
 
 ---
 
-## Agentfærdigheder
+## Agent færdigheder
 
-Administrer AI-agentfærdigheder (svarer til OpenAI's brugerdefinerede GPT'er, men til agenter).
+Et katalog over `SKILL.md` -filer, der lærer eksterne agenter at bruge OmniRoute's REST API og CLI. Kataloget er skrivebeskyttet gennem API: du kan ikke oprette, redigere eller slette en færdighed her. For færdigheder, der kører i OmniRoute, se [Færdigheder](#skills). Vejledning: [Agentfærdighedskatalog](../frameworks/AGENT-SKILLS.md).
 
-| Metode | Sti                          | Beskrivelse                                                                                              |
-| ------ | ---------------------------- | -------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/agent-skills`          | Vis alle agentfærdigheder (indbyggede + brugerdefinerede)                                                |
-| GET    | `/api/agent-skills/[id]`     | Hent en bestemt agentfærdighed                                                                           |
-| POST   | `/api/agent-skills`          | Opret en brugerdefineret agentfærdighed — brødtekst: `{name, description, prompt, model?, temperature?}` |
-| PUT    | `/api/agent-skills/[id]`     | Opdater en brugerdefineret agentfærdighed                                                                |
-| DELETE | `/api/agent-skills/[id]`     | Slet en brugerdefineret agentfærdighed                                                                   |
-| GET    | `/api/agent-skills/[id]/raw` | Hent rå prompt + metadata (ingen kørsel)                                                                 |
-| POST   | `/api/agent-skills/generate` | Generér en ny færdighed med AI ud fra en beskrivelse i naturligt sprog                                   |
+| Metode | Sti                          | Beskrivelse                                                                                                                                                                                                                                                         |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/agent-skills`          | Liste over kataloget. Filtre: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                |
+| GET    | `/api/agent-skills/[id]`     | Metadata for én færdighed                                                                                                                                                                                                                                           |
+| GET    | `/api/agent-skills/[id]/raw` | Færdighedens `SKILL.md` som `text/markdown`                                                                                                                                                                                                                         |
+| GET    | `/api/agent-skills/coverage` | Hvor mange katalogfærdigheder har en `SKILL.md` -fil på denne server                                                                                                                                                                                                |
+| POST   | `/api/agent-skills/generate` | Gendan `SKILL.md` -filerne. Krop: `{dryRun?, prune?, onlyIds?}`. `dryRun` er standard til `true`; `prune: true` med `dryRun: false` sletter hver mappe i output-mappen, hvis navn ikke er et katalog ID, med eller uden en `SKILL.md`; `onlyIds` begrænser det ikke |
 
-**Godkendelse:** Kræver administrationssession eller API-nøgle med administrationsomfang.
+**Auth:** Administrationssession, management-scoped API nøgle eller CLI -adgangstoken. Når dashboard-login er slået fra, er de fire GET -ruter åbne. `generate` kræver det altid.
 
 ---
 
@@ -2280,38 +2262,40 @@ Administrer den semantiske cache og ræsonneringscachen.
 
 ## Hukommelsessystem
 
-Administrer vedvarende hukommelse (FTS5 + vektorembeddings).
+Administrer vedvarende hukommelse (FTS5 + vektorindlejringer).
 
-| Metode | Sti                | Beskrivelse                                                              |
-| ------ | ------------------ | ------------------------------------------------------------------------ |
-| GET    | `/api/memory`      | Vis hukommelsesposter (filtrer efter omfang, type, søgeforespørgsel)     |
-| POST   | `/api/memory`      | Opret en ny hukommelsespost — body: `{scope, type, content, metadata?}`  |
-| GET    | `/api/memory/[id]` | Hent en specifik hukommelsespost                                         |
-| PUT    | `/api/memory/[id]` | Opdater en hukommelsespost                                               |
-| DELETE | `/api/memory/[id]` | Slet en hukommelsespost                                                  |
-| GET    | `/api/memory?q=`   | Søg i hukommelsen (FTS5 + vektor) — statistik er inkluderet i samme svar |
+| Metode | Sti                | Beskrivelse                                                                  |
+| ------ | ------------------ | ---------------------------------------------------------------------------- |
+| GET    | `/api/memory`      | Liste hukommelsesposter (filtrer efter omfang, type, søgeforespørgsel)       |
+| POST   | `/api/memory`      | Opret en ny hukommelsespost — body: `{scope, type, content, metadata?}`      |
+| GET    | `/api/memory/[id]` | Få en bestemt hukommelsespost                                                |
+| PUT    | `/api/memory/[id]` | Opdater en hukommelsespost                                                   |
+| DELETE | `/api/memory/[id]` | Slet en hukommelsespost                                                      |
+| GET    | `/api/memory?q=`   | Søgehukommelse (FTS5 + vektor) — statistikker er inkluderet i det samme svar |
 
-**Godkendelse:** Kræver en administrationssession eller en API-nøgle med administrationsomfang.
+**Auth:** Kræver administrationssession eller API -nøgle med administrationsomfang.
 
 ---
 
-## Webhooks
+<a id="webhooks-1"></a>
 
-Administrer webhook-abonnementer for hændelser.
+## Webhook abonnementer og leveringer
+
+Administrer webhook-abonnementer til begivenheder.
 
 | Metode | Sti                             | Beskrivelse                                                             |
 | ------ | ------------------------------- | ----------------------------------------------------------------------- |
-| GET    | `/api/webhooks`                 | Vis alle webhook-abonnementer                                           |
+| GET    | `/api/webhooks`                 | Liste over alle webhook-abonnementer                                    |
 | POST   | `/api/webhooks`                 | Opret et webhook-abonnement — body: `{url, events[], secret?, active?}` |
-| GET    | `/api/webhooks/[id]`            | Hent et specifikt webhook-abonnement                                    |
+| GET    | `/api/webhooks/[id]`            | Få et specifikt webhook-abonnement                                      |
 | PUT    | `/api/webhooks/[id]`            | Opdater et webhook-abonnement                                           |
 | DELETE | `/api/webhooks/[id]`            | Slet et webhook-abonnement                                              |
-| GET    | `/api/webhooks/[id]/deliveries` | Vis leveringshistorik for et webhook (log over succeser/fejl)           |
-| POST   | `/api/webhooks/[id]/test`       | Send en testhændelse til et webhook                                     |
+| GET    | `/api/webhooks/[id]/deliveries` | Vis leveringshistorik for en webhook (success/failure log)              |
+| POST   | `/api/webhooks/[id]/test`       | Send en testbegivenhed til en webhook                                   |
 
-**Godkendelse:** Kræver en administrationssession.
+**Auth:** Kræver ledelsessession.
 
-Se [Webhooks-framework](../frameworks/WEBHOOKS.md) for en komplet oversigt over hændelsestyper.
+Se [Webhooks Framework](../frameworks/WEBHOOKS.md) for fulde begivenhedstyper.
 
 ---
 

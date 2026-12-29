@@ -55,7 +55,7 @@ Tab baharu untuk mengekstrak kandungan daripada URL melalui `POST /v1/web/fetch`
 - Serahkan → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` membuat pratonton turun togol + mentah.
 - Cap: jika respon badan >** 256 KB** , UI menunjukkan `(truncated, view raw)` dan membuka mentah dalam modal Monaco (D21).
-- Panel metadata: pembekal (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), kependaman, kos, saiz respons, kiraan pautan.
+- Panel metadata: penyedia (salah satu `WEB_FETCH_PROVIDERS` dalam `open-sse/config/webFetchProviders.ts`), kependaman, kos, saiz respons, kiraan pautan.
 - Menggunakan cangkuk `useScrapeFetch.ts`.
 
 ### Bandingkan Tab
@@ -104,7 +104,7 @@ Menjalankan query/URL yang sama melintasi sehingga** 4 pembekal secara selari** 
 
 ### DeepSeek Cari dan Ambil
 
-The**DeepSeek Carian** kad berada di bawah** Penyedia Carian** di `/dashboard/providers`, dengan kedua-dua keupayaan Cari dan Ambil. Ia menggunakan alat DeepSeek kendiri APIs, secara bebas daripada model sembang DeepSeek. Tambahkan kekunci DeepSeek API pada `deepseek-search`, atau biarkan laluan carian dan ambil menggunakan semula sambungan sembang `deepseek` yang aktif. Sekatan sambungan kunci API masih dikenakan pada sandaran itu.
+The**DeepSeek Carian** kad berada di bawah** Penyedia Carian** di `/dashboard/providers`, dengan kedua-dua keupayaan Cari dan Ambil. Ia menggunakan alat DeepSeek kendiri APIs, secara bebas daripada model sembang DeepSeek. Tambahkan kunci DeepSeek API pada `deepseek-search`, atau biarkan laluan carian dan ambil menggunakan semula sambungan sembang `deepseek` yang aktif. Sekatan sambungan kunci API masih dikenakan pada sandaran itu.
 
 `POST /v1/search` hanya menggunakan Carian DeepSeek apabila permintaan menamakannya. Permintaan tanpa `provider` terus memilih antara penyedia carian lain, walaupun apabila sambungan DeepSeek aktif.
 
@@ -118,7 +118,7 @@ Setiap kos permintaan huluan bukan kosong yang berjaya** $0.00075** , bebas dari
 
 `ProviderCatalog.tsx` mendedahkan senarai penyedia penuh daripada `GET /api/search/providers` (dilanjutkan dalam F4 untuk memasukkan penyedia pengambilan):
 
-| `kind` | `"search"` (24 penyedia) atau `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` dalam `open-sse/config/searchRegistry.ts`) atau `"fetch"` (`WEB_FETCH_PROVIDERS` dalam `open-sse/config/webFetchProviders.ts`) |
 
 Statusnya ialah** diperolehi pada masa permintaan** dengan menyemak sama ada bukti kelayakan wujud dan sama ada semua kekunci sedang dalam cooldown.
 
@@ -142,7 +142,7 @@ Hanya satu perubahan bahagian belakang diperlukan untuk ciri ini:
 
 `src/app/api/search/providers/route.ts` telah dilanjutkan kepada:
 
-- Sertakan setiap pembekal pengambilan (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) dalam tatasusunan.
+- Sertakan setiap pembekal pengambilan (`WEB_FETCH_PROVIDERS` dalam `open-sse/config/webFetchProviders.ts`) dalam tatasusunan.
 - Tambahkan `kind: "search" | "fetch"` pada setiap item.
 - Tambahkan `status: "configured" | "missing" | "rate_limited"` yang diperoleh daripada keadaan kelayakan langsung.
 - Kekalkan keserasian ke belakang — medan sedia ada (`id`, `name`, dsb.) tidak berubah.

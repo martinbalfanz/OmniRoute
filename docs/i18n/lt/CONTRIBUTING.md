@@ -171,7 +171,7 @@ Sritys (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -229,7 +229,7 @@ Aprėpties pastabos:
 
 Prieš atidarydami PR, naudokite [indėlio auksinį kelią,](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) kad paleistumėte sufokusuotą ciklą tam, ką pakeitėte. Už visą vienetų rinkinį (suskaldytas CI, žr. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, aprėpties grindys ir reketas (žr. „Aprėpties pastabos“ aukščiau) ir gamybos versijos yra CI atsakomybė — jų vykdymas vietoje neprideda jokio signalo, kurio PR patikrinimai dar neduos, o mažesniuose įrenginiuose jis gali prisotinti pagrindinį #8084:
 
-- Paleiskite bandomuosius failus, apimančius jūsų pakeitimą: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Paleiskite bandomuosius failus, apimančius jūsų pakeitimą: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Paleisti `npm run lint`
 - Įtraukite arba atnaujinkite automatinius testus į tą patį PR, kai pasikeičia gamybos kodas
 - `node:test` failuose kiekvieną aukščiausio lygio `await` (pvz., `await import(...)`) įdėkite prieš pirmąjį `test()` / `describe()`: po `--test-force-exit` testai, užregistruoti po jo, negali tyliai paleisti (#18045; vykdoma `npm run check:test-tla-order`)
@@ -241,7 +241,7 @@ Dabartinė bandymo būsena:** 122 vienetų testo failai** danga:
 - Tiekėjo vertėjai ir formatų konvertavimas
 - Greičio ribojimas, grandinės pertraukiklis ir atsparumas
 - Semantinė talpykla, idempotencija, progreso sekimas
-- Duomenų bazės operacijos ir schema (21 DB modulis)
+- Duomenų bazės operacijos ir schema
 - OAuth srautai ir autentifikavimas
 - API galutinio taško patvirtinimas (Zod v4)
 - MCP serverio įrankiai ir apimties vykdymas
@@ -298,7 +298,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -316,7 +316,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -401,14 +401,14 @@ Parašykite vienetinius testus kataloge `tests/unit/`, kurie apimtų bent:
    npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
    ```
 
-   Pridėkite JSON prie `evidence` masyvo `config/quality/free-catalog-evidence.json`, pakeisdami bet kurį tos eilutės įrašą. Užpildykite kiekvieną `TODO` šaltinio ištrauka, jei prašoma, santrauka, apribojimais ir savo vardu arba GitHub rankena. Pašalinkite seną eilutės raktą iš `debt` jei yra. Pašalinkite pasenusius modelio IDs įrašus, kurie buvo pašalinti, pervardyti arba pažymėti `discontinued`.
+   Pridėkite JSON prie `evidence` masyvo `config/quality/free-catalog-evidence.json`, pakeisdami bet kurį tos eilutės įrašą. Užpildykite kiekvieną `TODO` šaltinio ištrauka, jei prašoma, santrauka, apribojimais ir savo vardu arba GitHub rankena. Pašalinkite seną eilutės raktą iš `debt` jei yra. Pašalinkite pasenusius modelio IDs įrašus, kurie buvo pašalinti, pervadinti arba pažymėti `discontinued`.
 
 4. Tame pačiame PR atnaujinkite teikėjo zondą `scripts/quality/catalog-drift/manifest.json`. Atnaujinkite numatomą frazę arba JSON tvirtinimą, `excerpt.sha256_16` ir `backs`, jei taikoma. Pridėkite zondą, jei teikėjas jo neturi. Naudokite viešą GET puslapiui arba API teikėjo domene. Jei šiandieninis šaltinis prieštarauja katalogui ir pataisymas turi palaukti, nekeiskite `backs` kad jį paslėptumėte. Pasakykite tai numeryje ir PR aprašyme. Jei zondas vis tiek aptinka tą patį pakeitimą, kai problema bus baigta, detektorius komentuoja, kad zondas vis dar mato seną bazinę liniją.
 5. Atlikite abu patikrinimus.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Atidarykite PR ir pridėkite `Closes #<issue>` prie jo aprašymo.

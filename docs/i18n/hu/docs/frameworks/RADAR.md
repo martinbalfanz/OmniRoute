@@ -268,13 +268,15 @@ A promóciók fejlécében `live` kell megadni, és bármely más értéknél `w
 
 The feed's `GET /health` reports `starGate` with `mode` (`off` or `enforce`) and `enforceAfter` (a timestamp or `null`). Access changes only when the feed server sets `mode` to `enforce` and any `enforceAfter` timestamp has been reached. With `enforceAfter` set to `null`, enforcement starts immediately.
 
-A betartatás megkezdése után az élő katalógusfrissítések, promóciók, ajánlatok és az Intel csillagot igényel a [OmniRoute GitHub adattárán](https://github.com/cheaper-inference/OmniRoute). A nyilvános oldalak, a katalógusok összesítése és módszertana, az ajánlások és a takarmány állapota csillag nélkül vannak nyitva. A kiadási katalógus is elérhető marad. Az útválasztás, `/v1/models` és `auto` a kiadási katalógust használják.
+A betartatás megkezdése után az élő katalógusfrissítésekhez, promóciókhoz, ajánlatokhoz és az Intelhez csillagra van szükség a [OmniRoute GitHub adattárán](https://github.com/cheaper-inference/OmniRoute). A nyilvános oldalak, a katalógusok összesítése és módszertana, a hivatkozások és a takarmány állapota csillag nélkül vannak nyitva. A kiadási katalógus is elérhető marad. Az útválasztás, `/v1/models` és `auto` a kiadási katalógust használják.
 
 ### Engedélyezze és ellenőrizze
 
-1. Válassza ki** Oldja fel a GitHub** a Radar vagy a Free Tiers irányítópulton, amikor megjelenik a feloldókártya. A terminálban futtassa `omniroute radar star` parancsot.
+1. Válassza ki** Oldja fel a GitHub** a Radar vagy a Free Tiers irányítópulton, amikor megjelenik a feloldókártya. Egy terminálban futtassa `omniroute radar star` parancsot.
 2. Írja be a megjelenített kódot [github.com/login/device](https://github.com/login/device) oldalon, és engedélyezze az eszközt. A GitHub eszközfolyam nem kér OAuth hatóköröket.
 3. OmniRoute elküldi a tokent a Radar feed szervernek. A radar ellenőrzi a csillagot, és aláírt igazolványt ad vissza. Az irányítópult újra megpróbálja a szinkronizálást, ha az ellenőrzés sikeres és a szinkronizálás engedélyezve van. Ha a Radar nem találja a csillagot, csillagozza meg a tárolót, és válassza ki** Ellenőrizze újra** vagy használja `--recheck` a tárolt token újrafelhasználásához.
+
+Amikor az utolsó `GET /health` `mode` `off` jelentette, nincs szükség csillagra. `omniroute radar star` és `--recheck` ezt mondják, és kilépnek a 0 kóddal, GitHub bejelentkezés vagy Radar kérése nélkül.
 
 OmniRoute meghívja `POST https://github.com/login/device/code` a kód kéréséhez, `POST https://github.com/login/oauth/access_token` a token lekérdezéséhez. A radar kezeli az adattár-csillag ellenőrzést a hírcsatorna-szerverén. A szinkronizálás során OmniRoute megpróbálja megújítani a bérletet a lejárat közeledtével, vagy miután a hírfolyam jelentések lejárt.
 
@@ -305,6 +307,8 @@ Ezek az útvonalak hitelesítést és engedélyezett `RADAR_ENABLED` jelzőt ig�
 | `POST`   | `/api/radar/star/poll`    | Szavazzon az engedélyezésért, és ellenőrizze a csillagot.                |
 | `POST`   | `/api/radar/star/recheck` | Ellenőrizze a csillagot a mentett token segítségével.                    |
 | `DELETE` | `/api/radar/star`         | Törölje a mentett jogosultságot.                                         |
+
+`start` és `recheck` a `409` -re a `star_not_required` kóddal válaszol, ha az utolsó jelentett `mode` `off`.
 
 ---
 

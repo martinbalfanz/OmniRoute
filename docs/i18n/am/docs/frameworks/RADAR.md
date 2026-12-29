@@ -257,7 +257,7 @@ Opt-in false  → { status: "opt_out" }    — no network call
 
 ## የኮከብ መክፈቻ
 
-የምግቡ `GET /health` `starGate` በ `mode` (`off` ወይም `enforce`) እና `enforceAfter` (የጊዜ ማህተም ወይም `null`) ሪፖርት ያደርጋል። የመዳረሻ ለውጦች የምግብ አገልጋዩ `mode` ወደ `enforce` ሲያቀናጅ እና ማንኛውም `enforceAfter` የጊዜ ማህተም ላይ ሲደርስ ብቻ ነው። `enforceAfter` ወደ `null` ሲዋቀር፣ ማስፈጸም ወዲያውኑ ይጀምራል።
+የምግቡ `GET /health` `starGate` በ `mode` (`off` ወይም `enforce`) እና `enforceAfter` (የጊዜ ማህተም ወይም `null`) ሪፖርት ያደርጋል። የመዳረሻ ለውጦች የምግብ አገልጋዩ `mode` ወደ `enforce` ሲያቀናብር እና ማንኛውም `enforceAfter` የጊዜ ማህተም ላይ ሲደርስ ብቻ ነው። `enforceAfter` ወደ `null` ሲዋቀር፣ ማስፈጸም ወዲያውኑ ይጀምራል።
 
 አንዴ ማስፈጸሚያ ከተጀመረ የቀጥታ ካታሎግ ዝማኔዎች፣ ማስተዋወቂያዎች፣ ቅናሾች እና Intel በ [OmniRoute GitHub ማከማቻ](https://github.com/cheaper-inference/OmniRoute) ላይ ኮከብ ያስፈልጋቸዋል። የህዝብ ገፆች፣ ካታሎግ ድምር እና ዘዴ፣ ሪፈራሎች እና የምግብ ጤና ያለ ኮከብ ክፍት ናቸው። የመልቀቂያ ካታሎግ እንዲሁ እንዳለ ይቆያል። መስመር፣ `/v1/models` እና `auto` የመልቀቂያ ካታሎግ ይጠቀማሉ።
 
@@ -266,6 +266,8 @@ Opt-in false  → { status: "opt_out" }    — no network call
 1. ይምረጡ** በ GitHub ይክፈቱ** የመክፈቻ ካርዱ ሲታይ በራዳር ወይም Free Tiers ዳሽቦርድ ላይ። ተርሚናል ውስጥ፣ `omniroute radar star` ን አሂድ።
 2. የሚታየውን ኮድ [github.com/login/device](https://github.com/login/device) ላይ አስገባ እና መሳሪያውን ፍቀድ። የ GitHub መሳሪያው ፍሰት ምንም OAuth ወሰን አይጠይቅም።
 3. OmniRoute ማስመሰያውን ወደ ራዳር መጋቢ አገልጋይ ይልካል። ራዳር ኮከብዎን ይፈትሻል እና የተፈረመ ማለፊያ ይመልሳል። ዳሽቦርዱ ቼኩ ሲሳካ እና ማመሳሰል ሲነቃ ለማመሳሰል ይሞክራል። ራዳር ኮከቡን ማግኘት ካልቻለ ማከማቻውን ኮከብ ያድርጉና ይምረጡ** እንደገና ያረጋግጡ** ወይም የተከማቸ ማስመሰያ እንደገና ለመጠቀም `--recheck` ይጠቀሙ።
+
+የመጨረሻው `GET /health` `mode` እንደ `off` ሲዘግብ ምንም ኮከብ አያስፈልግም። `omniroute radar star` እና `--recheck` እንዲህ ይላሉ እና በኮድ 0 ውጡ፣ ያለ GitHub መግቢያ ወይም የራዳር ጥያቄ።
 
 OmniRoute ኮዱን ለመጠየቅ `POST https://github.com/login/device/code` ይደውላል እና `POST https://github.com/login/oauth/access_token` ለምልክቱ ድምጽ ለመስጠት። ራዳር በምግብ አገልጋዩ ላይ የማከማቻ-ኮከብ ፍተሻን ይቆጣጠራል። በማመሳሰል ጊዜ OmniRoute ጊዜው አልፎበታል ወይም ምግቡ ጊዜው አልፎበታል ከዘገበው በኋላ ማለፊያን ለማደስ ይሞክራል።
 
@@ -296,6 +298,8 @@ OmniRoute ማለፊያውን፣ GitHub ቶከንን፣ መግቢያውን እና
 | `POST`   | `/api/radar/star/poll`    | ለፍቃድ አስተያየት ይስጡ እና ኮከቡን ያረጋግጡ።     |
 | `POST`   | `/api/radar/star/recheck` | የተቀመጠ ማስመሰያ በመጠቀም ኮከቡን ያረጋግጡ።      |
 | `DELETE` | `/api/radar/star`         | የተቀመጠውን ፍቃድ ያጽዱ።                   |
+
+`start` እና `recheck` ለመጨረሻ ጊዜ የተዘገበው `mode` `off` ሲሆን በኮዱ `star_not_required` `409` ይመልሱ።
 
 ---
 

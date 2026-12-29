@@ -55,7 +55,7 @@ Search Tools Studio הופך את `/dashboard/search-tools` מסביבת ניס�
 - שלח → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` rendered markdown תצוגה מקדימה + raw switch.
 - Cap: if response body >** 256 KB** , UI מציג `(truncated, view raw)` ונפתח גולמי במודאל של מונקו (D21).
-- פאנל מטא נתונים: ספק (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), חביון, עלות, גודל תגובה, ספירת קישורים.
+- פאנל מטא נתונים: ספק (אחד מ- `WEB_FETCH_PROVIDERS` ב- `open-sse/config/webFetchProviders.ts`), חביון, עלות, גודל תגובה, ספירת קישורים.
 - משתמש בווק `useScrapeFetch.ts`.
 
 ### השווה Tab
@@ -104,7 +104,7 @@ Search Tools Studio הופך את `/dashboard/search-tools` מסביבת ניס�
 
 ### DeepSeek חיפוש ואחזר
 
-ה**DeepSeek חיפוש** כרטיס שייך מתחת** ספקי חיפוש** ב- `/dashboard/providers`, עם יכולות חיפוש וגם אחזור. הוא משתמש בכלי DeepSeek העצמאיים APIs, ללא תלות במודל הצ'אט DeepSeek. הוסף מפתח DeepSeek API ל- `deepseek-search`, או תן לנתיבי החיפוש והאחזור לעשות שימוש חוזר בחיבור צ'אט פעיל `deepseek`. הגבלות חיבור מפתחות API עדיין חלות על החזרה זו.
+ה**DeepSeek חיפוש** כרטיס שייך מתחת** ספקי חיפוש** ב- `/dashboard/providers`, עם יכולות חיפוש וגם אחזור. הוא משתמש בכלי DeepSeek העצמאיים APIs, ללא תלות במודל הצ'אט DeepSeek. הוסף מפתח DeepSeek API ל- `deepseek-search`, או תן לנתיבי החיפוש והאחזור לעשות שימוש חוזר בחיבור צ'אט פעיל `deepseek`. הגבלות על חיבור מפתח API עדיין חלות על החזרה זו.
 
 `POST /v1/search` משתמש רק DeepSeek Search כאשר הבקשה נותנת לו שם. בקשה ללא `provider` ממשיכה לבחור בין ספקי החיפוש האחרים, גם כאשר חיבור DeepSeek פעיל.
 
@@ -118,7 +118,7 @@ Search Tools Studio הופך את `/dashboard/search-tools` מסביבת ניס�
 
 `ProviderCatalog.tsx` חושפת את רשימת הספקים המלאה מ- `GET /api/search/providers` (מורחבת ב-F4 לכלול ספקי אחזור):
 
-| `kind` | `"search"` (24 ספקים) או `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` ב- `open-sse/config/searchRegistry.ts`) או `"fetch"` (`WEB_FETCH_PROVIDERS` ב- `open-sse/config/webFetchProviders.ts`) |
 
 הסטטוס הוא** נגזר בזמן בקשה** על ידי בדיקה אם קיימים אישורים והאם כל המפתחות נמצאים כעת בצינון.
 
@@ -142,7 +142,7 @@ Search Tools Studio הופך את `/dashboard/search-tools` מסביבת ניס�
 
 `src/app/api/search/providers/route.ts` הוארך ל:
 
-- כלול כל ספק אחזור (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) במערך.
+- כלול כל ספק אחזור (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) במערך.
 - הוסף `kind: "search" | "fetch"` לכל פריט.
 - הוסף `status: "configured" | "missing" | "rate_limited"` שמקורו במצב אישור חי.
 - שמור על תאימות לאחור — שדות קיימים (`id`, `name`, וכו') ללא שינוי.

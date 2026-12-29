@@ -55,7 +55,7 @@ Search Tools Studio, `/dashboard/search-tools` को एक सामान्�
 - → फ़ेच → रेंडर `ScrapeResult.tsx` सबमिट करें।
 - `ScrapeResult` मार्कडाउन पूर्वावलोकन + रॉ टॉगल प्रस्तुत करता है।
 - कैप: यदि प्रतिक्रिया निकाय >** 256 KB** , UI `(truncated, view raw)` दिखाता है और मोनाको मोडल (D21) में रॉ खोलता है।
-- मेटाडेटा पैनल: प्रदाता (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), विलंबता, लागत, प्रतिक्रिया आकार, लिंक गिनती।
+- मेटाडेटा पैनल: प्रदाता ( `open-sse/config/webFetchProviders.ts` में `WEB_FETCH_PROVIDERS` में से एक), विलंबता, लागत, प्रतिक्रिया आकार, लिंक गिनती।
 - `useScrapeFetch.ts` हुक का उपयोग करता है।
 
 ### टैब की तुलना करें
@@ -118,7 +118,7 @@ Search Tools Studio, `/dashboard/search-tools` को एक सामान्�
 
 `ProviderCatalog.tsx` `GET /api/search/providers` से पूर्ण प्रदाता सूची को उजागर करता है (फ़ेच प्रदाताओं को शामिल करने के लिए F4 में विस्तारित):
 
-| `kind` | `"search"` (24 प्रदाता) या `"fetch"` (फ़ायरक्रॉल, जिना-रीडर, टैविली-सर्च, टिनीफ़िश, फुर्तीला-सर्च, कोई भी खोज-खोज, समानांतर-खोज, कीनेबल-खोज) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` in `open-sse/config/searchRegistry.ts`) या `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 स्थिति है** अनुरोध समय पर प्राप्त किया गया** यह जाँच कर कि क्या क्रेडेंशियल मौजूद हैं और क्या सभी कुंजियाँ वर्तमान में कोल्डडाउन में हैं।
 
@@ -142,7 +142,7 @@ API कुंजी का प्लेसहोल्डर हमेशा `$O
 
 `src/app/api/search/providers/route.ts` विस्तार इस प्रकार किया गया:
 
-- सरणी में प्रत्येक फ़ेच प्रदाता (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) को शामिल करें।
+- सरणी में प्रत्येक फ़ेच प्रदाता (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) को शामिल करें।
 - प्रत्येक आइटम में `kind: "search" | "fetch"` जोड़ें।
 - लाइव क्रेडेंशियल स्थिति से प्राप्त `status: "configured" | "missing" | "rate_limited"` जोड़ें।
 - मौजूदा फ़ील्ड्स (`id`, `name`, आदि) को अपरिवर्तित — हुए बैकवर्ड संगतता बनाए रखें।

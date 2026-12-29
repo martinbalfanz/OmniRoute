@@ -187,7 +187,7 @@ Reinicie o OmniRoute após a instalação e, em seguida, volte a tentar o pedido
 
 **Este é um falso positivo. Nada está infetado e não é necessária qualquer ação.**
 
-O Avast e AVG executam uma heurística que sinaliza ficheiros plain-text/Markdown contendo muitos links que parecem pedidos HTTP. OmniRoute de `README.md` é enviado dentro do pacote npm (está listado em `package.json` → `files`), depois chega a `node_modules/omniroute/README.md` numa instalação global — e contém ~ 15 `http://localhost:20128/...` exemplos (os endpoints MCP HTTP/SSE, os A2A `.well-known` URL e `curl` snippets). Esta densidade de ligação é suficiente para desarmar a heurística.
+O Avast e AVG executam uma heurística que sinaliza ficheiros plain-text/Markdown contendo muitos links que se parecem com pedidos HTTP. OmniRoute de `README.md` é enviado dentro do pacote npm (está listado em `package.json` → `files`), depois chega a `node_modules/omniroute/README.md` numa instalação global — e contém ~ 15 `http://localhost:20128/...` exemplos (os endpoints MCP HTTP/SSE, os A2A `.well-known` URL e `curl` snippets). Esta densidade de ligação é suficiente para desarmar a heurística.
 
 Se isto começou recentemente: o ficheiro não mudou em espécie. O README aumentou a sua tabela de endpoints (MCP HTTP + SSE + A2A foram adicionados) e mais exemplos `curl`, o que o levou para além do limite.
 
@@ -209,19 +209,22 @@ Os ficheiros sinalizados são partes de stock de dependências de código aberto
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` e `workerProcessEntry.js` — [Playwright](https://playwright.dev), a biblioteca de automatização do browser utilizada para o login do fornecedor na aplicação e para o chat no browser.
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — a ligação nativa `wreq-js` fixada utilizada para HTTP com a impressão digital do navegador em fornecedores de cookies da web (`<arch>` é `x64` ou `arm64`).
 
-**Por que razão dispara:** o instalador Windows é** ainda não assinado por código** , portanto, um instalador NSIS não assinado tem reputação zero e a heurística comportamental é executada com agressão máxima. Combinado com um pacote DLL nativo e centenas de ficheiros `.js` escritos sob `%LOCALAPPDATA%\Programs\OmniRoute` (incluindo diretórios de pacotes com sufixo hash da compilação autónoma do Next.js ), isto é suficiente para desarmar a heurística. A assinatura do código está planeada; até pousar, novos lançamentos podem repetir isso.
+**Por que razão dispara:** o instalador Windows é** ainda não assinado por código** , portanto, um instalador NSIS não assinado tem reputação zero e a heurística comportamental é executada com agressão máxima. Combinado com um pacote DLL nativo e centenas de ficheiros `.js` escritos sob `%LOCALAPPDATA%\Programs\OmniRoute` (incluindo diretórios de pacotes com sufixo hash da compilação autónoma do Next.js ), isto é suficiente para desarmar a heurística. A assinatura do código está planeada; até aterrar, os novos lançamentos podem repetir isso.
 
 **O que fazer:**
 
 1. **Verifique o seu download primeiro** (descarta ficheiro adulterado). Cada versão publica `latest.yml`, cujo campo `sha512` (base64) cobre o instalador `OmniRoute.Setup.<version>.exe`. Em PowerShell, na pasta que contém o instalador:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   A saída deve corresponder `latest.yml` → `sha512`. Caso contrário, exclua o arquivo e baixe novamente apenas na [página de lançamentos GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
+   A saída deve corresponder `latest.yml` → `sha512`. Caso contrário, apague o ficheiro e descarregue novamente apenas na [página de lançamentos GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Restaurar eliminação +** — restaura os itens revertidos da quarentena e adiciona uma exclusão para `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Configurações → Ameaças e Exclusões) e, em seguida, reinstale.
-3. **Reportar o falso positivo** — <https://opentip.kaspersky.com/>. Os relatórios FP enviados pelo usuário aceleram genuinamente a inclusão na lista de permissões.
+3. **Reportar o falso positivo** — <https://opentip.kaspersky.com/>. Os relatórios FP enviados pelo utilizador aceleram genuinamente a inclusão na lista de permissões.
 
 ---
 
@@ -231,7 +234,7 @@ Os ficheiros sinalizados são partes de stock de dependências de código aberto
 
 ### A página de início de sessão falha ou mostra o erro "Auto-registo do módulo"
 
-**Causa:** Está a executar uma versão Node.js fora do tempo de execução seguro aprovado pelo OmniRoute. O caso mais comum é executar um nível de patch do Node 22 ou 24 mais antigo que fica abaixo do nível de segurança corrigido que OmniRoute exige.
+**Causa:** Está a executar uma versão Node.js fora do tempo de execução seguro aprovado pelo OmniRoute. O caso mais comum é a execução de um nível de patch do Nó 22 ou 24 mais antigo que se encontra abaixo do nível de segurança corrigido que OmniRoute exige.
 
 **Sintomas:**
 
@@ -242,10 +245,12 @@ Os ficheiros sinalizados são partes de stock de dependências de código aberto
 **Corrigir:**
 
 1. Instale uma versão Node.js LTS compatível (recomendado: Node.js 24. x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Verifique a sua versão: `node --version` deve mostrar `v24.0.0` ou mais recente na linha 24. LTS
 3. Reinstale OmniRoute: `npm install -g omniroute`
 4. Reinicie: `omniroute`
@@ -387,36 +392,38 @@ consulte [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Problemas do Docker
+## Problemas Docker
 
-### IPv6 do Docker / Reposição da Ligação
+### Docker IPv6 / Reposição de ligação
 
 <a name="docker-ipv6"></a>
 
-**Sintomas:** `curl http://localhost:20128/v1/models` devolve `curl: (56) Recv failure: Connection reset by peer`. O dashboard e os endpoints sem autenticação funcionam, mas os endpoints autenticados falham — parece um problema de autenticação, mas não é.
+**Sintomas:** `curl http://localhost:20128/v1/models` retorna `curl: (56) Recv failure: Connection reset by peer`. O painel e os endpoints não autenticados funcionam, mas os endpoints autenticados falham — parece um problema de autenticação, mas não é.
 
-**Causa:** `docker run -p 20128:20128` publica tanto em `0.0.0.0` (IPv4) como em `::` (IPv6), mas o processo dentro do contentor escuta apenas em IPv4. Em hosts onde `localhost` é resolvido primeiro para `::1`, a ligação chega à porta IPv6 publicada sem um processo de escuta por trás → reposição da ligação.
+**Causa:** `docker run -p 20128:20128` publica em `0.0.0.0` (IPv4) e `::` (IPv6), mas o processo dentro do contentor apenas escuta em IPv4. Nos hosts em que `localhost` resolve para `::1` primeiro, a ligação chega à porta publicada do IPv6 sem qualquer listener por trás da reposição da ligação →.
 
-**Correção:**
+**Corrigir:**
 
-1. **Diagnóstico rápido:** Execute `curl -4 http://localhost:20128/v1/models`. Se funcionar com `-4`, mas falhar sem essa opção, existe uma incompatibilidade na associação IPv6.
-2. **Correção permanente:** Associe explicitamente ao IPv4 utilizando `-p 127.0.0.1:20128:20128` no comando `docker run`:
+1. **Diagnóstico rápido:** Execute `curl -4 http://localhost:20128/v1/models`. Se funcionar com `-4`, mas falhar sem, terá uma incompatibilidade de ligação IPv6.
+2. **Correção permanente:** Ligue explicitamente ao IPv4 usando `-p 127.0.0.1:20128:20128` no comando `docker run` :
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Isto força a associação ao IPv4 e também evita expor o proxy em todas as interfaces do host.
+
+   Isto força a ligação IPv4 e também evita a exposição do proxy em todas as interfaces do host.
 
 ---
 
-### A Ferramenta CLI Aparece como Não Instalada
+### A ferramenta CLI mostra não instalado
 
-1. Verifique os campos do runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Para o modo portátil: utilize o destino de imagem `runner-cli` (CLIs incluídas)
-3. Para o modo de montagem do host: defina `CLI_EXTRA_PATHS` e monte o diretório de binários do host como só de leitura
-4. Se `installed=true` e `runnable=false`: o binário foi encontrado, mas falhou na verificação de estado
+1. Verifique os campos de tempo de execução: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Para o modo portátil: utilize o destino de imagem `runner-cli` (pacote CLIs)
+3. Para o modo de montagem de host: defina `CLI_EXTRA_PATHS` e monte o diretório bin do host como de leitura apenas
+4. Se `installed=true` e `runnable=false`: binário foi encontrado, mas falhou a verificação de integridade
 
-### Validação Rápida do Runtime
+### Validação Rápida do Tempo de Execução
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -493,18 +500,18 @@ Se um fornecedor entrar repetidamente no estado OPEN:
 
 ---
 
-## Problemas de Transcrição de Áudio
+## Problemas de transcrição de áudio
 
 ### Erro "Modelo não suportado"
 
-- Utilize um ID de modelo cujo primeiro segmento corresponda a um fornecedor para o qual tenha credenciais (`openai/whisper-1`, `openrouter/deepgram/nova-3`). A utilização direta de `deepgram/nova-3` requer uma chave nativa da Deepgram.
-- Confirme que o fornecedor está ligado em **Painel → Fornecedores**
+- Utilize um ID de modelo cujo primeiro segmento seja um fornecedor para o qual tenha credenciais (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) ou um que outro fornecedor ligado também liste.
+- Verifique se o fornecedor está ligado em** Fornecedores de painel →**
 
-### A transcrição está vazia ou falha
+### A transcrição retorna vazia ou falha
 
 - Verifique os formatos de áudio suportados: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Confirme que o tamanho do ficheiro está dentro dos limites do fornecedor (normalmente < 25 MB)
-- Verifique a validade da chave de API no cartão do fornecedor
+- Verifique se o tamanho do ficheiro está dentro dos limites do fornecedor (normalmente < 25 MB)
+- Verifique a validade da chave API do prestador no cartão do prestador
 
 ---
 

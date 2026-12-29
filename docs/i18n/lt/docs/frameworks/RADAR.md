@@ -278,7 +278,9 @@ Pradėjus vykdyti, tiesioginiams katalogo naujiniams, reklamoms, pasiūlymams ir
 2. Įveskite rodomą kodą [github.com/login/device](https://github.com/login/device) ir patvirtinkite įrenginį. GitHub įrenginio srautas nereikalauja OAuth taikymo srities.
 3. OmniRoute siunčia prieigos raktą į radaro tiekimo serverį. Radaras patikrina jūsų žvaigždę ir grąžina pasirašytą leidimą. Prietaisų skydelis bando sinchronizuoti iš naujo, kai patikra pavyksta ir sinchronizavimas įjungtas. Jei radaras neranda žvaigždės, pažymėkite saugyklą žvaigždute ir pasirinkite** Patikrinkite dar kartą** arba naudokite `--recheck`, kad pakartotinai panaudotumėte saugomą prieigos raktą.
 
-OmniRoute iškviečia `POST https://github.com/login/device/code`, kad paprašytų kodo, ir `POST https://github.com/login/oauth/access_token` kad apklaustų prieigos raktą. Radaras atlieka saugyklos žvaigždučių patikrinimą savo informacijos santraukos serveryje. Sinchronizavimo metu OmniRoute bando atnaujinti leidimą, kurio galiojimo laikas baigiasi arba pasibaigus sklaidos kanalo ataskaitoms.
+Kai paskutinis `GET /health` pranešė, kad `mode` yra `off`, žvaigždutės nereikia. `omniroute radar star` ir `--recheck` taip sako ir išeina su kodu 0, be GitHub prisijungimo ar prašymo į radarą.
+
+OmniRoute iškviečia `POST https://github.com/login/device/code`, kad paprašytų kodo, ir `POST https://github.com/login/oauth/access_token` kad apklaustų prieigos raktą. Radaras atlieka saugyklos žvaigždučių patikrinimą savo informacijos santraukos serveryje. Sinchronizavimo metu OmniRoute bando atnaujinti leidimą, kurio galiojimo laikas baigiasi arba pasibaigus informacijos santraukos ataskaitoms.
 
 ### Sandėliavimas ir išvežimas
 
@@ -307,6 +309,8 @@ Vienam iškvietimui naudokite vieną iš `--status`, `--forget` arba `--recheck`
 | `POST`   | `/api/radar/star/poll`    | Apklausa dėl leidimo ir patvirtina žvaigždutę.                 |
 | `POST`   | `/api/radar/star/recheck` | Patvirtinkite žvaigždutę naudodami išsaugotą prieigos raktą.   |
 | `DELETE` | `/api/radar/star`         | Išvalykite išsaugotą įgaliojimą.                               |
+
+`start` ir `recheck` atsako į `409` kodu `star_not_required` kai paskutinis praneštas `mode` yra `off`.
 
 ---
 

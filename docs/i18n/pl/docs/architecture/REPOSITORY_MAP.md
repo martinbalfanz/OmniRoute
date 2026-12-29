@@ -75,7 +75,7 @@ Wszystkie śledzone pliki w katalogu głównym repozytorium (`git ls-files | gre
 | Plik        | Zamiar                                                                                 |
 | ----------- | -------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Jedno źródło prawdy dla każdego asystenta AI : konwencje, bramy jakości, twarde zasady |
-| `CLAUDE.md` | Delty specyficzne dla Claude Code; importuje `AGENTS.md`                               |
+| `CLAUDE.md` | Claude Delty specyficzne dla kodu; importuje `AGENTS.md`                               |
 | `GEMINI.md` | Delty specyficzne dla Bliźniąt; wskazuje z powrotem na `AGENTS.md`                     |
 
 Zagnieżdżone prowadnice istnieją również obok kodu, który opisują: `open-sse/services/AGENTS.md` i `src/lib/db/AGENTS.md`.
@@ -116,10 +116,10 @@ Zagnieżdżone prowadnice istnieją również obok kodu, który opisują: `open-
 | `eslint.complexity.config.mjs`            | Samodzielna konfiguracja zawierająca tylko rdzeń `complexity` + `max-lines-per-function` (używana w testach)             |
 | `prettier.config.mjs` / `.prettierignore` | zasady i wyjątki Prettier                                                                                                |
 | `.editorconfig`                           | Domyślne ustawienia edytora (wcięcie 2 spacje)                                                                           |
-| `.markdownlint.json`                      | Doradcze przeceny lint (`npm run lint:md`)                                                                               |
+| `.markdownlint.json`                      | Doradczy lint (`npm run lint:md`), pliki pomijane w `.markdownlint-cli2.jsonc`                                           |
 | `.vale.ini`                               | Proza doradcza lint (`npm run lint:prose`), słownictwo w `.vale/`                                                        |
 
-### Testy, ocena i pokrycie
+### Testy, ocena i zasięg
 
 | Plik                          | Zamiar                                                                                                   |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -219,7 +219,7 @@ src/
 | `app/api/tools/traffic-inspector/`                                  | Inspektor ruchu drogowego REST API — patrz [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                               |
 | `app/(dashboard)/dashboard/`                                        | Jeden folder na sekcję pulpitu nawigacyjnego (dostawcy, kombinacje, dzienniki, użycie, koszty, pamięć podręczna, kompresja, pamięć, plac zabaw, narzędzia wyszukiwania, ustawienia, narzędzia itp.) |
 | `app/(dashboard)/home/`                                             | Ekran główny i jego widżety                                                                                                                                                                         |
-| `app/docs/`                                                         | Przeglądarka Dokumentów renderująca sekcje Fumadocs wymienione w `source.config.ts`                                                                                                                 |
+| `app/docs/`                                                         | Przeglądarka Dokumentów wyświetlająca sekcje Fumadocs wymienione w `source.config.ts`                                                                                                               |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Układ root, wpis root (przekierowania), manifest PWA, globalny CSS                                                                                                                                  |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Granice błędów i rezerwy                                                                                                                                                                            |
 
@@ -248,7 +248,7 @@ Około 90 podfolderów i około 90 modułów najwyższego poziomu. Główne grup
 | Źródła kontekstowe             | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
 | Inne funkcje                   | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                              |
 
-Moduły z najwyższej półki, które warto poznać:
+Moduły z najwyższej półki, które warto znać:
 
 | Plik                                                           | Zamiar                                                                |
 | -------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -557,11 +557,12 @@ Pełna macierz: `CONTRIBUTING.md` → „Testy uruchomieniowe” i [COVERAGE_PLA
 
 ## `deploy/` — Kubernetes
 
-| Ścieżka                                            | Zamiar                                                                                                         |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Wykres Helm (`Chart.yaml`, `values.yaml`, szablony wdrożenia, usługi, ingresu, PVC, sekret, mapa konfiguracji) |
-| `deploy/kubernetes/base/`                          | Dostosuj bazę (przestrzeń nazw, wdrożenie, usługa, PVC, configmap, `secret.example.yaml`)                      |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Nakładki specyficzne dla klastra (wejście, klasa pamięci, zasoby, sondy)                                       |
+| Ścieżka                                            | Zamiar                                                                                                               |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Wykres Helm (`Chart.yaml`, `values.yaml`, szablony wdrożenia, usługi, ingresu, PVC, sekret, mapa konfiguracji)       |
+| `deploy/kubernetes/base/`                          | Dostosuj bazę (przestrzeń nazw, wdrożenie, usługa, PVC, mapa konfiguracji, polityka sieciowa, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Nakładki specyficzne dla klastra (klasa pamięci, zasoby, sondy)                                                      |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress dla ingress-nginx lub Traefik, każdy z własną regułą zezwalającą NetworkPolicy                        |
 
 Zobacz [KUBERNETES_DEPLOYMENT_GUIDE](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)
 

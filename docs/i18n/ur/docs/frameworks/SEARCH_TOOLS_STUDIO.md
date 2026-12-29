@@ -50,11 +50,11 @@
 
 URL سے `POST /v1/web/fetch` کے ذریعے مواد نکالنے کے لیے نیا ٹیب (پلان 05 میں بنایا گیا):
 
-- ان پٹ: URL + پورے صفحہ کو ٹوگل کریں + فارمیٹ سلیکٹر (مارک ڈاؤن / ٹیکسٹ / HTML)۔
+- ان پٹ: URL + پورے صفحہ کو ٹوگل + فارمیٹ سلیکٹر (مارک ڈاؤن / ٹیکسٹ / HTML)۔
 - → fetch → رینڈر `ScrapeResult.tsx` جمع کروائیں۔
 - `ScrapeResult` مارک ڈاؤن پیش نظارہ + را ٹوگل پیش کرتا ہے۔
 - ٹوپی: اگر جواب جسم >** 256 KB** ، UI `(truncated, view raw)` دکھاتا ہے اور موناکو موڈل (D21) میں خام کھولتا ہے۔
-- میٹا ڈیٹا پینل: فراہم کنندہ (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)، تاخیر، لاگت، رسپانس سائز، لنکس شمار۔
+- میٹا ڈیٹا پینل: فراہم کنندہ ( `open-sse/config/webFetchProviders.ts` میں `WEB_FETCH_PROVIDERS` میں سے ایک)، تاخیر، لاگت، رسپانس سائز، لنکس شمار۔
 - `useScrapeFetch.ts` ہک استعمال کرتا ہے۔
 
 ### ٹیب کا موازنہ کریں۔
@@ -117,7 +117,7 @@ URL سے `POST /v1/web/fetch` کے ذریعے مواد نکالنے کے لیے 
 
 `ProviderCatalog.tsx` `GET /api/search/providers` سے فراہم کنندگان کی مکمل فہرست کو ظاہر کرتا ہے (F4 میں توسیع فراہم کرنے والوں کو شامل کرنے کے لیے):
 
-| `kind` | `"search"` (24 فراہم کنندگان) یا `"fetch"` (فائر کرال، جینا ریڈر، ٹیویلی-سرچ، ٹنی فش، فرتیلا-تلاش، کوئی بھی تلاش-تلاش، متوازی-تلاش، قابل تلاش-تلاش) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` میں `open-sse/config/searchRegistry.ts`) یا `"fetch"` (`WEB_FETCH_PROVIDERS` میں `open-sse/config/webFetchProviders.ts`) |
 
 حیثیت ہے۔** درخواست کے وقت اخذ کیا گیا۔** چیک کر کے کہ آیا اسناد موجود ہیں اور کیا تمام چابیاں اس وقت کولڈاؤن میں ہیں۔
 
@@ -141,7 +141,7 @@ API key کا placeholder ہمیشہ `$OMNIROUTE_API_KEY` ہوتا ہے (D11، Pl
 
 `src/app/api/search/providers/route.ts` کو بڑھا دیا گیا تھا:
 
-- ہر بازیافت فراہم کنندہ (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) کو صف میں شامل کریں۔
+- ہر فیچ فراہم کنندہ (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) کو صف میں شامل کریں۔
 - ہر آئٹم میں `kind: "search" | "fetch"` شامل کریں۔
 - لائیو اسناد کی حالت سے اخذ کردہ `status: "configured" | "missing" | "rate_limited"` شامل کریں۔
 - پسماندہ مطابقت کو برقرار رکھیں — موجودہ فیلڈز (`id`, `name`, وغیرہ) میں کوئی تبدیلی نہیں ہے۔

@@ -54,8 +54,8 @@ Nov zavihek za pridobivanje vsebine iz URL prek `POST /v1/web/fetch` (ustvarjen 
 - Vnos: URL + celostranski preklop + izbirnika formata (markdown / besedilo / HTML).
 - Predloži → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` upodablja predogled oznake + raw preklop.
-- Kapica: če je telo odziva >** 256 KB** , UI prikaže `(truncated, view raw)` in se odpre neobdelano v monaškem modalu (D21).
-- Plošča z metapodatki: ponudnik (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), zakasnitev, cena, velikost odziva, število povezav.
+- Zgornja meja: če je telo odgovora >** 256 KB** , UI prikaže `(truncated, view raw)` in se odpre neobdelano v monaškem modalu (D21).
+- Plošča z metapodatki: ponudnik (eden od `WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`), zakasnitev, cena, velikost odziva, število povezav.
 - Uporablja kavelj `useScrapeFetch.ts`.
 
 ### Primerjaj tab
@@ -65,7 +65,7 @@ Izvaja isti query/URL do** 4 ponudniki vzporedno** (D22):
 - Vzporedni stolpci na ponudnika.
 - Meritve: zakasnitev, stroški, število rezultatov, velikost odgovora.
 - izračun prekrivanja URL za iskanje (število deljenih URLs v primerjavi z začetnim rezultatom).
-- Klici `POST /v1/search` (iskanje) ali `POST /v1/web/fetch` (strganje) na ponudnika.
+- Kliče `POST /v1/search` (iskanje) ali `POST /v1/web/fetch` (strganje) na ponudnika.
 
 ---
 
@@ -106,7 +106,7 @@ Izvaja isti query/URL do** 4 ponudniki vzporedno** (D22):
 
 The** Iskanje DeepSeek** karta spada pod** Ponudniki iskanja** na `/dashboard/providers`, z zmožnostmi iskanja in pridobivanja. Uporablja samostojna orodja DeepSeek APIs, neodvisno od modela klepeta DeepSeek. Dodajte ključ DeepSeek API v `deepseek-search` ali pustite, da poti iskanja in pridobivanja znova uporabijo aktivno povezavo klepeta `deepseek`. Za to nadomestno možnost še vedno veljajo omejitve povezav s ključem API.
 
-`POST /v1/search` uporablja samo iskanje DeepSeek, ko ga zahteva poimenuje. Zahteva brez `provider` še naprej izbira med drugimi ponudniki iskanja, tudi ko je povezava DeepSeek aktivna.
+`POST /v1/search` uporablja iskanje DeepSeek le, ko ga zahteva poimenuje. Zahteva brez `provider` še naprej izbira med drugimi ponudniki iskanja, tudi ko je povezava DeepSeek aktivna.
 
 Uporabite `provider: "deepseek-search"` z `POST /v1/search` ali `POST /v1/web/fetch` (na voljo tudi prek obstoječih spletnih orodij MCP ). Iskanje dodatno sprejme vzdevek zahteve `deepseek`. Iskanje podpira spletne rezultate, 1–50 rezultatov in poizvedbe z 1–128 znaki Unicode, vključno s filtri. `domain_filter`, `language` in day/week/month/year `time_range` preslikajo v poizvedbene operaterje. Obstoječi operatorji poizvedbe so ohranjeni. `provider_options` podpira `need_content`, `ori_question` in `localization` na osnovi IP; `content_options.full_page` omogoča tudi `need_content`.
 
@@ -118,7 +118,7 @@ Vsaka uspešna neprazna zahteva navzgor stane** 0,00075 $** , neodvisno od štev
 
 `ProviderCatalog.tsx` razkrije celoten seznam ponudnikov iz `GET /api/search/providers` (razširjen v F4, da vključuje ponudnike pridobivanja):
 
-| `kind` | `"search"` (24 ponudnikov) ali `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` v `open-sse/config/searchRegistry.ts`) ali `"fetch"` (`WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`) |
 
 Stanje je** izpeljano ob času zahteve** s preverjanjem, ali poverilnice obstajajo in ali so vsi ključi trenutno v ohlajanju.
 
@@ -142,10 +142,10 @@ Za to funkcijo je bila potrebna samo ena sprememba zaledja:
 
 `src/app/api/search/providers/route.ts` je bil razširjen na:
 
-- V matriko vključite vse ponudnike pridobivanja (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- V matriko vključite vsakega ponudnika pridobivanja (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`).
 - Vsakemu artiklu dodajte `kind: "search" | "fetch"`.
 - Dodajte `status: "configured" | "missing" | "rate_limited"` izpeljano iz stanja poverilnice v živo.
-- Ohranite povratno združljivost obstoječa polja — (`id`, `name` itd.) nespremenjena.
+- Ohranite obstoječa polja združljivosti — (`id`, `name` itd.) nespremenjena.
 
 ---
 

@@ -55,7 +55,7 @@ Search Tools Studio เปลี่ยน `/dashboard/search-tools` จากพ
 - ส่ง → ดึงข้อมูล → เรนเดอร์ `ScrapeResult.tsx`
 - `ScrapeResult` แสดงผลตัวอย่าง markdown สลับ + raw
 - Cap: ถ้าเนื้อหาการตอบสนอง >** 256 KB** , UI แสดง `(truncated, view raw)` และเปิด raw ในโมดอลโมนาโก (D21)
-- แผงข้อมูลเมตา: ผู้ให้บริการ (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), เวลาแฝง, ต้นทุน, ขนาดการตอบกลับ, จำนวนลิงก์
+- แผงข้อมูลเมตา: ผู้ให้บริการ (หนึ่งใน `WEB_FETCH_PROVIDERS` ใน `open-sse/config/webFetchProviders.ts`), เวลาแฝง, ต้นทุน, ขนาดการตอบกลับ, จำนวนลิงก์
 - ใช้ตะขอ `useScrapeFetch.ts`
 
 ### แท็บเปรียบเทียบ
@@ -118,7 +118,7 @@ Search Tools Studio เปลี่ยน `/dashboard/search-tools` จากพ
 
 `ProviderCatalog.tsx` เปิดเผยรายชื่อผู้ให้บริการทั้งหมดจาก `GET /api/search/providers` (ขยายใน F4 เพื่อรวมผู้ให้บริการดึงข้อมูล):
 
-| `kind` | `"search"` (ผู้ให้บริการ 24 ราย) หรือ `"fetch"` (firecrawl, jina-reader, tavily-search, Tinyfish, การค้นหาที่ว่องไว, การค้นหาใดๆ ก็ตาม, การค้นหาแบบขนาน, การค้นหาที่กระตือรือร้น) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` ใน `open-sse/config/searchRegistry.ts`) หรือ `"fetch"` (`WEB_FETCH_PROVIDERS` ใน `open-sse/config/webFetchProviders.ts`) |
 
 สถานะคือ** ได้มาตามเวลาที่ร้องขอ** โดยการตรวจสอบว่ามีข้อมูลรับรองอยู่หรือไม่และคีย์ทั้งหมดอยู่ในคูลดาวน์หรือไม่
 
@@ -142,7 +142,7 @@ curl / Python / TypeScript สำหรับการเรียกทั้�
 
 `src/app/api/search/providers/route.ts` ถูกขยายเป็น:
 
-- รวมทุกผู้ให้บริการการดึงข้อมูล (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) ในอาร์เรย์
+- รวมผู้ให้บริการดึงข้อมูลทุกราย (`WEB_FETCH_PROVIDERS` ใน `open-sse/config/webFetchProviders.ts`) ไว้ในอาร์เรย์
 - เพิ่ม `kind: "search" | "fetch"` ให้กับทุกรายการ
 - เพิ่ม `status: "configured" | "missing" | "rate_limited"` ที่ได้มาจากสถานะข้อมูลรับรองสด
 - รักษาความเข้ากันได้แบบย้อนหลัง — ฟิลด์ที่มีอยู่ (`id`, `name` ฯลฯ ) ไม่เปลี่ยนแปลง

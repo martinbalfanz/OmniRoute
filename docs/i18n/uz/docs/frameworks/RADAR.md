@@ -290,7 +290,9 @@ Amalga oshirish boshlanganda, jonli katalog yangilanishlari, aksiyalar, taklifla
 
 1. Tanlang** GitHub bilan qulfni oching** qulfni ochish kartasi paydo bo'lganda Radar yoki Free Tiers asboblar panelida. Terminalda `omniroute radar star` ishga tushiring.
 2. Ko'rsatilgan kodni [github.com/login/device](https://github.com/login/device) da kiriting va qurilmaga avtorizatsiya qiling. GitHub qurilma oqimi hech qanday OAuth qamrovini talab qilmaydi.
-3. OmniRoute tokenni Radar tasmasi serveriga yuboradi. Radar sizning yulduzingizni tekshiradi va imzolangan talonni qaytaradi. Tekshirish muvaffaqiyatli bo'lganda va sinxronizatsiya yoqilgan bo'lsa, asboblar paneli sinxronlashni qaytadan urinadi. Agar Radar yulduzni topa olmasa, omborga yulduzcha qo'ying va tanlang** Yana tekshiring** yoki saqlangan tokenni qayta ishlatish uchun `--recheck` foydalaning.
+3. OmniRoute tokenni Radar tasmasi serveriga yuboradi. Radar sizning yulduzingizni tekshiradi va imzolangan talonni qaytaradi. Tekshirish muvaffaqiyatli bo'lganda va sinxronizatsiya yoqilgan bo'lsa, asboblar paneli sinxronlashni qaytadan urinib ko'radi. Agar Radar yulduzni topa olmasa, omborga yulduzcha qo'ying va tanlang** Yana tekshiring** yoki saqlangan tokenni qayta ishlatish uchun `--recheck` foydalaning.
+
+Oxirgi `GET /health` `mode` `off` sifatida bildirganda, yulduzcha kerak emas. `omniroute radar star` va `--recheck` shunday deydi va GitHub loginsiz yoki Radarga so'rovsiz 0 kodi bilan chiqing.
 
 OmniRoute kodni so'rash uchun `POST https://github.com/login/device/code` qo'ng'iroq qiladi va `POST https://github.com/login/oauth/access_token` tokenni so'rash uchun. Radar o'z tasma serverida yulduzcha omborini tekshirish bilan shug'ullanadi. Sinxronlash vaqtida OmniRoute o‘tish muddati tugashiga yaqin yoki tasma muddati tugagani haqida xabar bergandan so‘ng talonni yangilashga harakat qiladi.
 
@@ -320,7 +322,9 @@ Bu marshrutlar autentifikatsiya va yoqilgan `RADAR_ENABLED` bayrog'ini talab qil
 | `POST`   | `/api/radar/star/start`   | Qurilma avtorizatsiyasini boshlang va foydalanuvchi kodini qaytaring. |
 | `POST`   | `/api/radar/star/poll`    | Avtorizatsiya uchun so'rov o'tkazing va yulduzni tasdiqlang.          |
 | `POST`   | `/api/radar/star/recheck` | Saqlangan token yordamida yulduzchani tasdiqlang.                     |
-| `DELETE` | `/api/radar/star`         | Saqlangan avtorizatsiyani tozalang.                                   |
+| `DELETE` | `/api/radar/star`         | Saqlangan avtorizatsiyani o'chiring.                                  |
+
+`start` va `recheck` oxirgi xabar qilingan `mode` `off` bo'lganda `star_not_required` kodi bilan `409` javob beradi.
 
 ---
 

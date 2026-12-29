@@ -6,11 +6,13 @@
 
 > **TL;DR** — 3條指令，1個本地端點，0月費。沒有SaaS計費，沒有多租用戶隔離，沒有託管提示處理躍點。您的提示將直接發送至您選擇的提供者。
 
+<!-- -->
+
 > **版本說明：**此流程適用於**v3.8.51**在。它使用的兩個檔案（`docker-compose.selfhost.yml`和`.env.selfhost.example`）不在 v3.8.50 或任何早期標籤中。在 v3.8.50 上，改用[Docker指南中的單容器`docker run`流程](../guides/DOCKER_GUIDE.md#quick-run)。
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +49,11 @@ OmniRoute提供了一個有設定檔（`base`、 `web`、 `cli`、 `host`、 `cl
 
 ## 步驟 1 —配置（1 分鐘）
 
-將兩個自託管檔案下載到空目錄中，固定到發布標籤，然後從範本建立`.env` ：
+將兩個自託管檔案下載到空目錄中並從範本建立`.env` 。 `main`分支擁有最新版本：
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +86,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-拉取`cheaperinference/omniroute:latest` （多架構AMD64 + ARM64、 ~ 530 MB壓縮）和`redis:8.8.5-alpine`，啟動兩者，並在應用程式啟動之前等待Redis正常運作。
+拉取`cheaperinference/omniroute:latest` （多架構AMD64 + ARM64、 ~ 530 MB壓縮）和`redis:8.8.6-alpine`，啟動兩者，並在應用程式啟動之前等待Redis正常運作。
 
 ### 步驟 3 —驗證（30 秒）
 
@@ -184,15 +186,21 @@ npm run build && npm start
 
 - **數據目錄**: `./data` （綁定安裝到`/app/data`）。所有SQLite DBs、遷移、稽核追蹤和強化的提供者金鑰都位於此處。
 - **備份**： SQLite自動備份預設為開啟狀態（`DISABLE_SQLITE_AUTO_BACKUP`未設定→已啟用）。對於手動快照：
+
   ```bash
   ./bin/snapshot-data.sh
   ```
+
   使用`./bin/restore-data.sh`恢復。
+
 - **重設儀表板密碼**:
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
+
 - **重置政策**（routing/failover/quota為出廠預設值）：
+
   ```bash
   docker exec -it omniroute node bin/restore-policies.sh
   ```
@@ -204,13 +212,13 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-自託管文件不在您的目前目錄中。首先下載它們（請參閱[步驟1](#step-1--configure-1-min) ）；它們從 v3.8.51 開始發布，因此 v3.8.50 或更早版本中不存在標記固定的URLs 。在 v3.8.50 上使用[`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run) 。
+自託管文件不在您的目前目錄中。首先下載它們（請參閱[步驟 1](#step-1--configure-1-min) ）。它們適用於 v3.8.51 及更高版本。在 v3.8.50 上使用[`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run) 。
 </details>
 
 <details>
 <summary>編輯了<code>~/.omniroute/.env</code> ，沒有任何改變</summary>
 
-該檔案僅由 npm CLI install 讀取。 Docker流讀取`docker-compose.selfhost.yml`旁邊的`.env` 。編輯該內容並重新執行`docker compose -f docker-compose.selfhost.yml up -d`。
+該檔案只能由 npm CLI install 讀取。 Docker流讀取`docker-compose.selfhost.yml`旁邊的`.env` 。編輯該內容並重新運行`docker compose -f docker-compose.selfhost.yml up -d`。
 </details>
 
 <details>
@@ -247,7 +255,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 
 修復此問題的方法有兩種，無需更改記錄的預設值：
 
-- **`chown`主機目錄**容器的用戶，因此綁定安裝是可寫入的。此映像以`node`用戶 (UID/GID 1000) 的身份運作： `sudo chown -R 1000:1000 ./data`。
+- **`chown`主機目錄**to the container's user so the bind mount is writable. The image runs as the `node` user (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **選擇加入 Docker 管理的命名卷**而非綁定掛載：在`docker-compose.selfhost.yml`中，註解掉`- ./data:/app/data`行並取消註解其正下方的`- omniroute-data:/app/data`替代項，以及頂級`volumes:`下的`omniroute-data:`條目。請注意，這會更改您的資料所在的位置：
   - 一個新的命名卷啟動**空的**—在現有安裝上，首先將`./data`複製到其中，否則OmniRoute將作為新實例啟動；
   - `bin/snapshot-data.sh`和`bin/restore-data.sh` read/write `./data`直接在主機上，因此它們不會看到命名磁碟區的內容，除非您單獨備份它，例如：
@@ -263,7 +271,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 <summary>Web-cookie 提供者（Gemini Web、 Claude Turnstile）失敗並顯示
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-`base`鏡像不含 Chromium。自託管撰寫使用已發布的`base`圖像。對於 web-cookie 提供者，請切換到使用`web`設定檔（捆綁Playwright/Chromium）的完整組合：
+`base`鏡像不含 Chromium。自託管撰寫使用已發布的`base`圖像。对于 web-cookie 提供者，请切换到使用`web`配置文件（捆绑Playwright/Chromium）的完整组合：
 
 ```bash
 docker compose --profile web up -d

@@ -80,7 +80,7 @@ Khi độ phân giải mô hình báo cáo một mô hình không xác định, 
 | `X-OmniRoute-Session-Id` | Lời yêu cầu  | Thẻ session/conversation do người gọi cung cấp (cũng cung cấp bộ nhớ). Khi có mặt, nguyên văn vẫn tồn tại đến `call_logs.session_tag` để phân bổ chi phí mỗi phiên (#8249) — không bao giờ được tổng hợp khi vắng mặt                                                                                                                                                                                              |
 | `Idempotency-Key`        | Lời yêu cầu  | Khóa khấu trừ (cửa sổ 5s)                                                                                                                                                                                                                                                                                                                                                                                          |
 | `X-Request-Id`           | Lời yêu cầu  | Khóa khấu trừ thay thế                                                                                                                                                                                                                                                                                                                                                                                             |
-| `x-omniroute-connection` | Lời yêu cầu  | Ghim một yêu cầu một mô hình vào một kết nối (tài khoản) của nhà cung cấp theo id — của nó, xem [Ghim tài khoản theo yêu cầu](#account-pinning-per-request)                                                                                                                                                                                                                                                        |
+| `x-omniroute-connection` | Lời yêu cầu  | Ghim một yêu cầu mô hình đơn vào một kết nối nhà cung cấp (tài khoản) theo id — của nó, xem [Ghim tài khoản theo yêu cầu](#account-pinning-per-request)                                                                                                                                                                                                                                                            |
 | `x-omniroute-priority`   | Lời yêu cầu  | Đặt thành `background` (không phân biệt chữ hoa chữ thường) cho công việc có thể bị trì hoãn dưới áp lực tài nguyên cục bộ. Tiêu đề bị bỏ qua hoặc bất kỳ giá trị nào khác sử dụng mức độ ưu tiên tương tác.                                                                                                                                                                                                       |
 | `X-OmniRoute-Cache`      | Phản ứng     | `HIT` hoặc `MISS` (không phát trực tuyến)                                                                                                                                                                                                                                                                                                                                                                          |
 | `X-OmniRoute-Idempotent` | Phản ứng     | `true` nếu bị trùng lặp                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -93,7 +93,11 @@ Khi độ phân giải mô hình báo cáo một mô hình không xác định, 
 
 > **Khi thiếu `X-OmniRoute-Decision` :** một yêu cầu phát trực tuyến không có câu trả lời sau 1 giây (15 giây đối với một số nhà cung cấp chậm hơn và đối với Mã Claude trên `/v1/messages`) sẽ nhận được các khung `200` và khung giữ nguyên trước các câu trả lời ngược dòng, do đó các tiêu đề mô tả tuyến đường không thể được gửi nữa. Điều tương tự cũng áp dụng cho yêu cầu không phát trực tuyến chờ lâu hơn `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, yêu cầu này bị tắt theo mặc định. `X-OmniRoute-Version` được gửi trong cả hai trường hợp.
 
+<!-- -->
+
 > **Bản đồ lại nỗ lực:** khi OmniRoute hạ `reasoning_effort` cho mục tiêu Claude (`max` hoặc `xhigh` thành `high` trên mô hình không có nó, `minimal` thành `none`, nghĩa là không suy nghĩ), phản hồi sẽ mang `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Tiêu đề vắng mặt khi nỗ lực được giữ nguyên như yêu cầu.
+
+<!-- -->
 
 > Lưu ý Nginx: nếu bạn dựa vào tiêu đề gạch dưới (ví dụ `x_session_id`), hãy bật `underscores_in_headers on;`.
 
@@ -103,7 +107,7 @@ Dưới áp lực tài nguyên cao, cổng loại bỏ các yêu cầu nền và
 
 Đối với yêu cầu `POST /v1/messages` phát trực tuyến đã được xác thực được định tuyến trực tiếp tới Web Gemini, hãy gửi `Idempotency-Key` rõ ràng và `x-claude-code-session-id` ổn định. Phiên mã Claude thông thường ID trong `metadata.user_id` cũng hoạt động. Lặp lại cả hai mã định danh, cùng một nội dung yêu cầu và bất kỳ chỉ thị nén nào để thử lại. Gửi chìa khóa mới cho một ngã rẽ mới có chủ ý.
 
-OmniRoute lưu vào bộ đệm một câu trả lời hoàn chỉnh trước khi phát hành các khung sự kiện Anthropic của nó. Thử lại trong cửa sổ idempotency được định cấu hình có thể phát lại các khung giống nhau, công cụ IDs và lý do dừng bằng `X-OmniRoute-Idempotent: true` mà không cần tạo mô hình khác. Quá trình nhận trong bộ nhớ nằm trong phạm vi khóa, phiên, mô hình và yêu cầu API đã xác thực, kéo dài 5 giây theo mặc định (tối đa một phút) và có giới hạn 1 MiB cho mỗi phản hồi. Mỗi quá trình lưu trữ tối đa 64 câu trả lời gần đây. Tổng ngân sách 8 MiB cũng bao gồm các khoản đặt chỗ đang hoạt động và các biên lai được giữ bởi những người phục vụ hiện tại sau khi hết thời gian. Một câu trả lời bị hủy bỏ hoặc không đầy đủ có thể được thử lại. Khi ngân sách biên nhận đã đầy, lượt vẫn chạy và phát trực tuyến bình thường, nhưng OmniRoute không lưu trữ biên nhận nào cho lượt đó, do đó, việc thử lại sẽ tạo ra một phản hồi mới. Phản hồi vượt quá giới hạn kích thước sẽ đóng lại kèm theo lỗi trước khi bất kỳ đầu ra dao nào được gửi. Việc vận chuyển có thể gửi ping cố định của riêng nó.
+OmniRoute lưu vào bộ đệm một câu trả lời hoàn chỉnh trước khi phát hành các khung sự kiện Anthropic của nó. Thử lại trong cửa sổ idempotency được định cấu hình có thể phát lại cùng các khung, công cụ IDs và lý do dừng với `X-OmniRoute-Idempotent: true` mà không cần tạo mô hình khác. Quá trình nhận trong bộ nhớ nằm trong phạm vi khóa, phiên, mô hình và yêu cầu API đã xác thực, kéo dài 5 giây theo mặc định (tối đa một phút) và có giới hạn 1 MiB cho mỗi phản hồi. Mỗi quá trình lưu trữ tối đa 64 câu trả lời gần đây. Tổng ngân sách 8 MiB cũng bao gồm các khoản đặt chỗ đang hoạt động và các biên lai được giữ bởi những người phục vụ hiện tại sau khi hết thời gian. Một câu trả lời bị hủy bỏ hoặc không đầy đủ có thể được thử lại. Khi ngân sách biên nhận đã đầy, lượt vẫn chạy và phát trực tuyến bình thường, nhưng OmniRoute không lưu trữ biên nhận nào cho lượt đó, do đó, việc thử lại sẽ tạo ra một phản hồi mới. Phản hồi vượt quá giới hạn kích thước sẽ đóng lại kèm theo lỗi trước khi bất kỳ đầu ra dao nào được gửi. Việc vận chuyển có thể gửi ping cố định của riêng nó.
 
 Việc phát lại này áp dụng cho các luồng Web Gemini trực tiếp đủ điều kiện. Các yêu cầu không ghi nhật ký, không bộ đệm, không lưu trữ, theo dõi tiến trình và che giấu phản hồi nhạy cảm sẽ bỏ qua việc phát lại này. Máy khách đang gọi vẫn quyết định cuộc gọi công cụ nào sẽ được thực thi.
 
@@ -120,7 +124,7 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **Tìm id ở đâu.** Mở trang nhà cung cấp trong bảng điều khiển (** Bảng điều khiển → Nhà cung cấp → <provider>** ) và nhấp vào chip `xxxxxxxx…` id trên hàng kết nối — nó sao chép id kết nối đầy đủ.
-- **Những yêu cầu tôn vinh nó.** Yêu cầu mô hình đơn (`provider/model`) trên `/v1/chat/completions`, `/v1/messages` và `/v1/responses`. Combo bỏ qua tiêu đề: thay vào đó, hãy ghim một tài khoản cho mỗi bước kết hợp thông qua kết nối của chính bước đó.
+- **Những yêu cầu tôn vinh nó.** Yêu cầu mô hình đơn (`provider/model`) trên `/v1/chat/completions`, `/v1/messages` và `/v1/responses`. Combo bỏ qua tiêu đề: thay vào đó, hãy ghim một tài khoản cho mỗi bước kết hợp thông qua kết nối của chính bước đó. `/v1/audio/transcriptions` cũng tôn trọng nó đối với các yêu cầu mô hình đơn lẻ, ngoại trừ việc kết nối được ghim trong thời gian hồi chiêu sẽ không giải phóng được ghim.
 - **Pin là nghiêm ngặt, không phải là một ưu tiên.** Kết nối được ghim được sử dụng riêng. Lỗi bên trong yêu cầu sẽ ghi lại thời gian hồi chiêu của tài khoản nhưng lại ghi lại** không** xoay sang tài khoản anh chị em của cùng một nhà cung cấp.
 - **Thời gian hồi chiêu và hạn ngạch giải phóng chốt.** Trong khi kết nối được ghim đang nguội đi, hết hạn ngạch hoặc bị chặn bởi chính sách hạn ngạch, các yêu cầu sau đó sẽ quay trở lại các kết nối khác của nhà cung cấp, giống hệt như lưu lượng truy cập đã được bỏ ghim.
 - **Id không xác định hoặc bị vô hiệu hóa không thành công.** Id không nằm trong nhóm hoạt động của nhà cung cấp (đã bị xóa, vô hiệu hóa hoặc thuộc về nhà cung cấp khác) sẽ không có tài khoản đủ điều kiện, do đó yêu cầu không thành công thay vì âm thầm định tuyến ở nơi khác.
@@ -141,9 +145,13 @@ Nguồn: `src/sse/handlers/chat.ts` (đọc tiêu đề), `src/sse/services/auth
 
 > **Các trường yêu cầu bị loại bỏ:** khi 400/422 ngược dòng từ chối các trường yêu cầu và OmniRoute thử lại mà không có chúng, phản hồi sẽ mang `X-OmniRoute-Dropped-Fields` với các tên trường bị loại bỏ, được phân tách bằng dấu phẩy và được sắp xếp (ví dụ: `seed, service_tier`; các trường trên mỗi tin nhắn đọc `messages.*.<name>`). Nó chỉ liệt kê tên, không bao giờ có giá trị và vắng mặt khi không có gì bị bỏ đi. Phản hồi truyền phát và không phát trực tuyến đều mang nó.
 
+<!-- -->
+
 > **Tiêu đề đo lường chi phí từ xa:** Các phản hồi thành công không phát trực tuyến cũng mang bộ đo từ xa chi phí `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, cố định 10 số thập phân; `0.0000000000` cho free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` và `X-OmniRoute-Fallback-Attempts` (chỉ khi > 0), cộng với `X-OmniRoute-Request-Id` và `X-OmniRoute-Version`. Chúng được phát ra khi hoàn thành trò chuyện, `/v1/responses`, `/v1/messages`,** và các điểm cuối truyền thông** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` và `/v1/moderations` (luôn có giá `0`). Chi phí phương tiện được tính theo phương thức (mỗi hình ảnh, mỗi giây, mỗi ký tự, mỗi đơn vị tìm kiếm) khi có sẵn giá, nếu không thì `0` (mở không thành công).
 
-> **Ngữ nghĩa chi phí truy cập bộ đệm:** trên bộ đệm ngữ nghĩa HIT (`X-OmniRoute-Cache-Hit: true`) không có lệnh gọi ngược dòng nào được thực hiện, vì vậy `X-OmniRoute-Response-Cost` là `0.0000000000` (** tăng dần** chi phí thực hiện cú đánh). Chi phí original/would-have-been được báo cáo riêng trong `X-OmniRoute-Cost-Saved`. Người tiêu dùng thanh toán phải tính tổng `X-OmniRoute-Response-Cost` (lượt truy cập không mất phí); phân tích bộ đệm có thể tổng hợp `X-OmniRoute-Cost-Saved`.
+<!-- -->
+
+> **Ngữ nghĩa chi phí truy cập bộ đệm:** trên bộ đệm ngữ nghĩa HIT (`X-OmniRoute-Cache-Hit: true`) không có cuộc gọi ngược dòng nào được thực hiện, vì vậy `X-OmniRoute-Response-Cost` là `0.0000000000` (** tăng dần** chi phí thực hiện cú đánh). Chi phí original/would-have-been được báo cáo riêng trong `X-OmniRoute-Cost-Saved`. Người tiêu dùng thanh toán phải tính tổng `X-OmniRoute-Response-Cost` (lượt truy cập không mất phí); phân tích bộ đệm có thể tổng hợp `X-OmniRoute-Cost-Saved`.
 
 ## Lease phiên được quản lý độc quyền
 
@@ -500,7 +508,7 @@ Một mục mang đối tượng `pricing` khi OmniRoute biết giá của mô h
 - **Combo** mang theo giá của mục tiêu nhìn thấy đầu tiên của họ. Các combo `auto/*` tích hợp sẽ chọn mục tiêu theo thời gian yêu cầu, vì vậy chúng không có `pricing`.
 - **Mô hình miễn phí** hiển thị `"0"` (và `0`) khi giá của chúng bằng 0. Một mô hình không có hàng giá cũng hiển thị `"0"` khi danh mục đánh dấu nó là miễn phí (`free: true`) hoặc danh mục mô hình miễn phí tích hợp liệt kê nó.
 - **Giá chưa biết:** mục nhập không có khóa `pricing`.
-- **Nhà cung cấp đồng hồ đo tín dụng** (chẳng hạn như Kiro) hóa đơn cho mỗi yêu cầu thay vì mỗi mã thông báo. Các mục nhập của họ giữ các trường per-1M số mà họ có trước đó và không mang các trường chuỗi trên mỗi mã thông báo.
+- **Nhà cung cấp đồng hồ đo tín dụng** (chẳng hạn như Kiro) hóa đơn cho mỗi yêu cầu thay vì mỗi mã thông báo. Các mục nhập của họ giữ nguyên các trường per-1M số mà họ có trước đó và không mang các trường chuỗi trên mỗi mã thông báo.
 - **Biến thể** (id nỗ lực lý luận, bí danh không cần suy nghĩ, gương khám phá và cổng) sao chép giá của mô hình mà họ định hướng tới.
 - Các trường chỉ mang tỷ lệ cơ sở. Các bậc ngữ cảnh dài (trường `long_context` số) và hệ số nhân cấp dịch vụ (ví dụ Codex fast hoặc flex) không thay đổi `prompt` hoặc `completion`.
 - Đối tượng giống nhau đối với mọi kiểu xác thực, bao gồm yêu cầu kiểu Anthropic với `x-api-key` và `anthropic-version` (phản hồi vẫn giữ nguyên `{ "object": "list", "data": [...] }`). Thực hiện: `src/app/api/v1/models/catalogPricing.ts`.
@@ -579,6 +587,14 @@ no-think/<provider>/<model>
 Việc chọn id này (ví dụ: trong cấu hình Mã Claude luôn gắn khối `thinking` ) sẽ phân giải trở lại `<provider>/<model>` thực với lý do bị loại bỏ — `thinking:{type:"disabled"}` trên đường dẫn `/v1/messages` hoặc các trường `reasoning`/`reasoning_effort` bị loại bỏ trên đường dẫn `/v1/chat/completions`. Biến thể này chỉ được liệt kê cho các mô hình thuộc họ Claude hỗ trợ tư duy** Và** vinh danh `disabled` (vì vậy, ví dụ: các mô hình chỉ thích ứng từ chối `disabled` sẽ bị loại trừ). Người vận hành có thể buộc bật hoặc tắt biến thể trên mỗi kiểu máy thông qua `ModelSpec.noThinkingAlias`.
 
 ---
+
+### Đối chiếu danh mục trực tiếp
+
+Khám phá trực tiếp thông qua điểm cuối của mô hình đăng ký và phản hồi nhập mô hình được kết nối có thể bao gồm `discoveryReconciliation` (ví dụ `GET /api/providers/{id}/models?refresh=true`): `providerModelCount`, `discoveredModelCount`, `excludedByPolicy` và `unusableModelCount`. Số lượng mô tả kết quả ngược dòng trực tiếp, trước khi thêm bộ lọc bảng thông tin hoặc mô hình imported/custom. Phản hồi trực tiếp trống vẫn có thể báo cáo số lượng ngay cả khi danh mục được lưu trong bộ nhớ đệm hoặc danh mục tích hợp được trả về dưới dạng dự phòng. Suy luận và Suy luận rẻ hơn báo cáo các loại trừ chính sách đã biết của họ; các trình phân tích cú pháp đăng ký khác báo cáo tổng số được quan sát mà không đoán được lý do tại sao một hàng không sử dụng được. Chẩn đoán bị bỏ qua khi trình phân tích cú pháp không thể thiết lập số lượng ngược dòng hoặc khi giới hạn phân trang hoặc trang lặp lại dừng phát hiện trước khi kết thúc. Các mô hình đã được tìm nạp vẫn được trả lại.
+
+Người vận hành có thể yêu cầu `includeExcludedModelIds=true` theo yêu cầu khám phá trực tiếp. Điều này yêu cầu xác thực quản lý và chỉ trả về mô hình IDs phù hợp cho chẩn đoán chứ không phải thông tin xác thực của nhà cung cấp hoặc phản hồi thô. Nếu kết quả vượt quá giới hạn chẩn đoán, nó cũng đặt `excludedModelIdsTruncated`. Khám phá mặc định, đồng bộ hóa mô hình và khám phá với `excludeHidden=true` không bao gồm IDs bị loại trừ.
+
+`GET /v1/models?includeGenerated=true` thêm `omniroute_generated: "effort_variant"` vào các bí danh nỗ lực lý luận được tạo đã hiển thị cho người gọi. Danh mục tương thích với OpenAI mặc định không thay đổi.
 
 ## Manifest plugin nhà cung cấp
 
@@ -757,7 +773,9 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 > **Xếp hạng lại các nút nhà cung cấp:** `POST /v1/rerank` cũng định tuyến đến các nút nhà cung cấp tương thích với OpenAI (oMLX, vLLM, Infinity, TEI đằng sau một cổng, …) có địa chỉ là `<node-prefix>/<model>`. Các nút vòng lặp (`localhost`, `127.0.0.1`, `172.16.0.0/12`) luôn đủ điều kiện và tên máy chủ mà nhà điều hành liệt kê trong `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (ví dụ: tên dịch vụ Docker/Compose chẳng hạn như `http://reranker:8080/v1`; chúng được gọi trực tiếp, không bao giờ thông qua `HTTP(S)_PROXY` hoặc proxy được ghim của kết nối). Các nút trên bất kỳ máy chủ — a LAN box hoặc Tailscale ngang hàng — nào khác chỉ đủ điều kiện khi nhà điều hành kích hoạt cờ tính năng `RERANK_REMOTE_PROVIDER_NODES`** Và** URL cơ sở của nút vượt qua chính sách URL gửi đi của nhà cung cấp (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Bước sắp xếp lại của công cụ bộ nhớ gọi tuyến đường này qua vòng lặp ngược, do đó, quy tắc tương tự sẽ chi phối `rerankProviderModel` trong cài đặt Bộ nhớ.
 >
-> **Hình dạng máy chủ cục bộ:** nút được gọi tại `<base>/v1/rerank` và, trên 404, tại `<base>/rerank` (Vô cực, TEI). Phần thân ngược dòng mang cả cách viết Cohere/OpenAI (`documents`, `return_documents`) và cách viết TEI (`texts`, `return_text`) và phản hồi ngược dòng được chuẩn hóa cho đường bao Cohere : `[{index, score, text}]` trần của TEI, `{results: [{index, score}]}` từ các cổng mỏng và `{data: [...]}` kiểu Voyage đều quay trở lại máy khách dưới dạng `{results: [{index, relevance_score, document?}]}`, được sắp xếp theo điểm số và giới hạn ở `top_n`.
+> **Hình dạng máy chủ cục bộ:** nút được gọi tại `<base>/v1/rerank` và, trên 404, tại `<base>/rerank` (Vô cực, TEI). Một URL cơ sở có đường dẫn đã kết thúc bằng `/rerank` hoặc `/reranks` được gọi là — nối thêm `/v1/rerank` vào đó sẽ tạo ra một đường dẫn kép (`…/v1/reranks/v1/rerank`) có số 404. Phần thân ngược dòng mang cả cách viết Cohere/OpenAI (`documents`, `return_documents`) và cách viết TEI (`texts`, `return_text`) và phản hồi ngược dòng được chuẩn hóa cho đường bao Cohere : `[{index, score, text}]` trần của TEI, `{results: [{index, score}]}` từ các cổng mỏng và `{data: [...]}` kiểu Voyage đều quay trở lại máy khách dưới dạng `{results: [{index, relevance_score, document?}]}`, được sắp xếp theo điểm số và giới hạn ở `top_n`.
+
+<!-- -->
 
 > **Khám phá nút nhà cung cấp:** các mô hình trên nút nhà cung cấp tương thích với OpenAI xuất hiện trong `GET /v1/models` dưới tiền tố nút. Các hàng không chứa siêu dữ liệu điểm cuối (điển hình cho danh sách `/v1/models` cục bộ) kế thừa `apiType` của nút, do đó, mô hình của nút `embeddings` là `type: "embedding"` và mô hình của nút `rerank` là `type: "rerank"` thay vì mặc định là trò chuyện; `supportedEndpoints` rõ ràng trên hàng được đồng bộ hóa hoặc được thêm thủ công vẫn được ưu tiên.
 
@@ -765,7 +783,7 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 Mô hình quyết định trả lời các câu hỏi đã đánh máy với xác suất được hiệu chỉnh thay vì tạo ra văn bản. Chúng không bao giờ là mô hình trò chuyện và hai định dạng dây không bao giờ được dịch sang nhau:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter quyết định, Cloudflare Công nhân AI, Ollama cục bộ, Nace, AI lỏng, LunaRoute). Nace phục vụ `nace/drex-max-v1.2` và `nace/drex-max-finance`. Các mô hình quyết định AI lỏng sử dụng tiền tố `liquid/` (ví dụ `liquid/d1.2`) và LunaRoute phục vụ `lunaroute/clef-flash` và `lunaroute/djev` (`lr/` cũng hoạt động). Mỗi cái sử dụng khóa API của kết nối riêng.
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter decisions, Cloudflare Workers AI, local Ollama, Nace, Liquid AI, LunaRoute, EU-Jev, AI SENSE, local Laya). Nace serves `nace/drex-max-v1.2` and `nace/drex-max-finance`. Liquid AI decision models use the `liquid/` prefix (for example `liquid/d1.2`), and LunaRoute serves `lunaroute/clef-flash` and `lunaroute/djev` (`lr/` also works). EU-Jev serves `eu-jev/eu-jeff-latest`, AI SENSE serves `aisenseapi/clef`, `aisenseapi/nimble` and `aisenseapi/tev1`, and a Laya server serves `laya/english`, `laya/multilingual` and `laya/typed-decisions`. Each uses the API key of its own connection; AI SENSE and Laya also work without a key.
 - `POST /v1/decisions` — gốc OpenAI Quyết định `{ model, input, questions: [...] }`, được cung cấp bởi kết nối `openai`. Mô hình là `openai/gpt-6-luna` ( `gpt-6-luna` trần cũng hoạt động). Các câu trả lời sẽ quay lại theo thứ tự câu hỏi, không bị ảnh hưởng.
 - `GET /v1/systemone/models` — một danh mục của cả hai loại; mỗi hàng đặt tên cho `api_format` của nó (`systemone` hoặc `decisions`). trang `limit` / `after` danh sách cuối cùng. Tiêu đề `X-OmniRoute-Catalog-Status` đọc `complete`, `partial` hoặc `unavailable` (503).
 
@@ -936,43 +954,23 @@ Kế toán chi phí là sổ đăng ký cố định `costPerQuery`, ngoại tr�
 
 ---
 
-## API Tìm nạp web
+## Tìm nạp web API
 
-Trích xuất nội dung từ một URL thông qua nhà cung cấp tính năng tìm nạp web đã cấu hình (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Trích xuất nội dung từ URL thông qua nhà cung cấp tìm nạp web được định cấu hình (Firecrawl, Jina Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract, Keenable Fetch, DeepSeek Fetch, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
 
-Parallel Extract (`parallel-search`, sử dụng cùng API key với Parallel Search) chỉ trả về Markdown — mọi
-`format` khác đều trả về `400` — và giới hạn nội dung ở 100.000 ký tự. Khi không thể trích xuất chính
-trang đích, upstream sẽ báo lỗi trong HTTP 200;
-OmniRoute hiển thị lỗi đó dưới dạng `422` với một thông báo cố định.
+Trích xuất song song (`parallel-search`, cùng khóa API với Tìm kiếm song song) chỉ trả về Markdown — bất kỳ `format` nào khác là `400` — và giới hạn nội dung ở 100.000 ký tự. Khi không thể trích xuất trang đích, luồng ngược dòng sẽ báo cáo nó bên trong HTTP 200; OmniRoute hiển thị dưới dạng `422` với một thông điệp cố định.
 
-Keenable Fetch (`keenable-search`) cũng chỉ trả về Markdown (mọi `format` khác đều trả về `400`) và giới
-hạn nội dung ở 100.000 ký tự. Tính năng này hoạt động mà không cần key: một request
-`provider: "keenable-search"` rõ ràng không có connection sẽ sử dụng endpoint không cần key của Keenable
-(giới hạn tốc độ theo từng IP). Key đã cấu hình chỉ gỡ bỏ các giới hạn đó; tính năng tự động chọn chỉ sử
-dụng Keenable khi đã cấu hình key.
+Keenable Fetch (`keenable-search`) cũng chỉ trả về Markdown (bất kỳ `format` nào khác là `400`) và giới hạn nội dung ở 100.000 ký tự. Nó hoạt động mà không cần khóa: một yêu cầu `provider: "keenable-search"` rõ ràng không có kết nối sẽ sử dụng điểm cuối không cần khóa của Keenable (giới hạn tốc độ trên mỗi IP). Khóa được định cấu hình chỉ nâng cao các giới hạn đó; tính năng tự động chọn chỉ sử dụng Keenable khi khóa được định cấu hình.
 
-| Phương thức | Đường dẫn       | Mô tả                                                           |
-| ----------- | --------------- | --------------------------------------------------------------- |
-| POST        | `/v1/web/fetch` | Tìm nạp/cào một URL — body được xác thực bởi `v1WebFetchSchema` |
+| Phương pháp | Con đường       | Sự miêu tả                                                         |
+| ----------- | --------------- | ------------------------------------------------------------------ |
+| POST        | `/v1/web/fetch` | Fetch/scrape a URL — nội dung được xác nhận bởi `v1WebFetchSchema` |
 
-**Xác thực:** API key Bearer (`extractApiKey` + `isValidApiKey`). Chính sách được thực thi thông qua `enforceApiKeyPolicy`.
+**Xác thực:** Khóa API mang (`extractApiKey` + `isValidApiKey`). Chính sách được thực thi thông qua `enforceApiKeyPolicy`.
 
-Các tổ hợp có tên sử dụng [hợp đồng định tuyến `model`](#named-searchfetch-combinations)
-ở trên, đồng thời giữ nguyên các tùy chọn và phản hồi riêng của việc tìm nạp.
+Các kết hợp được đặt tên sử dụng [hợp đồng định tuyến `model`](#named-searchfetch-combinations) ở trên, duy trì các tùy chọn và phản hồi tìm nạp cụ thể.
 
-**Dự phòng nhận biết hạn ngạch (#8297):** khi không cung cấp `provider` cũng như `model`, pool
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) được
-duyệt theo thứ tự ưu tiên cố định (ưu tiên lấp đầy) — nhà cung cấp đã cấu hình nhưng bị giới hạn tốc độ sẽ được
-bỏ qua thay vì kết thúc request ngay, và lỗi upstream có thể thử lại/vượt hạn ngạch
-(HTTP 429 luôn; 402/403 đối với các tầng miễn phí có kiểu hạn ngạch của Firecrawl/Tavily/TinyFish —
-không áp dụng cho Jina Reader và không bao giờ áp dụng cho yêu cầu 400 không hợp lệ đơn thuần) sẽ chuyển sang
-nhà cung cấp tiếp theo chưa được thử có thông tin xác thực tại thời điểm request. Khi mọi nhà cung cấp trong
-pool đều đã cạn hạn ngạch, endpoint trả về một `429` duy nhất (kèm header
-`Retry-After`) thay vì `400` chung chung như trước đây. Khi yêu cầu một `provider` rõ ràng, sẽ **không** có dự phòng
-âm thầm — nhà cung cấp rõ ràng bị giới hạn tốc độ hoặc gặp lỗi sẽ trả về lỗi riêng của nó (`429` nếu bị giới hạn tốc độ,
-nếu không thì trả về trạng thái upstream).
+**Dự phòng nhận biết hạn ngạch (#8297):** khi `fastcrw` `provider` và `model` đều không được cung cấp, nhóm (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` → → `parallel-search` `nimble-search` → `keenable-search` → `deepseek-search` → `outcrawl` → `context7` `aimlapi` chỉ trả lời khi yêu cầu đặt tên cho chúng) được thực hiện theo thứ tự ưu tiên cố định (điền trước) — a giới hạn tốc độ nhưng được định cấu hình nhà cung cấp bị bỏ qua thay vì ngắt mạch yêu cầu và lỗi ngược dòng retryable/quota (HTTP 429 luôn; 402/403 đối với các bậc miễn phí kiểu hạn ngạch Firecrawl/Tavily/TinyFish — không dành cho Jina Reader và không bao giờ đối với yêu cầu xấu 400 đơn giản) rơi vào nhà cung cấp có chứng chỉ chưa được thử nghiệm tiếp theo tại thời điểm yêu cầu. Khi mọi nhà cung cấp trong nhóm đã cạn kiệt, điểm cuối sẽ trả về một `429` duy nhất (có tiêu đề `Retry-After` ) thay vì `400` chung trước đó. Khi một `provider` rõ ràng được yêu cầu, sẽ có** KHÔNG** dự phòng im lặng — một nhà cung cấp rõ ràng bị giới hạn tỷ lệ hoặc không thành công sẽ xuất hiện lỗi riêng của mình (`429` nếu bị giới hạn tỷ lệ, nếu không thì trạng thái ngược dòng).
 
 ---
 
@@ -1306,14 +1304,14 @@ Trình phân loại chế độ tự động mã Claude yêu cầu tắt suy ngh
 
 ### Định tuyến & Cấu hình
 
-| Điểm cuối             | Phương pháp | Sự miêu tả                                      |
-| --------------------- | ----------- | ----------------------------------------------- |
-| `/api/models`         | GET/PUT     | Danh sách mô hình/cập nhật bí danh              |
-| `/api/models/alias`   | GET/POST    | Bí danh mẫu                                     |
-| `/api/models/catalog` | GET         | Tất cả các mô hình theo loại + của nhà cung cấp |
-| `/api/combos*`        | Nhiều       | Quản lý kết hợp                                 |
-| `/api/keys*`          | Nhiều       | quản lý khóa API                                |
-| `/api/pricing`        | GET         | Giá mẫu                                         |
+| Điểm cuối             | Phương pháp    | Sự miêu tả                                      |
+| --------------------- | -------------- | ----------------------------------------------- |
+| `/api/models`         | GET/PUT        | Danh sách mô hình/cập nhật bí danh              |
+| `/api/models/alias`   | GET/PUT/DELETE | Bí danh mẫu                                     |
+| `/api/models/catalog` | GET            | Tất cả các mô hình theo loại + của nhà cung cấp |
+| `/api/combos*`        | Nhiều          | Quản lý kết hợp                                 |
+| `/api/keys*`          | Nhiều          | quản lý khóa API                                |
+| `/api/pricing`        | GET            | Giá mẫu                                         |
 
 #### Xuất xứ giới hạn mô hình
 
@@ -1437,7 +1435,7 @@ Phản hồi tình trạng quản lý bao gồm `resourcePressure` với mức �
 
 truy vấn GET : `handle` bắt buộc; tùy chọn `variant` (`preview`, `standard`, `detail`), `limit` (1–8; `frames` kế thừa được chấp nhận nhưng không thể kết hợp với `limit`), `page` dựa trên 0 và `start`/`end` giây. Khi cả hai giới hạn tiêu điểm được cung cấp, `end` phải lớn hơn `start`. khóa truy vấn Duplicate/unknown bị từ chối. Các phản hồi thành công chứa `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` và `focusWindow` tùy chọn; JSON không lưu trữ được giới hạn ở mức 32 MiB bao gồm Base64. Sản lượng quá khổ trả về 413; yêu cầu ít khung hình hơn.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` trả về `{ "removed": 0|1 }`. GETs không xác định, đã hết hạn và khóa chéo là những phản hồi 404 không thể phân biệt được; DELETE phím chéo không thể xóa mục nhập của chủ sở hữu. Quyền truy cập bị vô hiệu hóa trả về 403, xác thực missing/invalid 401, truy vấn không hợp lệ 400, hủy 499 và lỗi tạm thời 503. Các trình xử lý mang tính quy trình cục bộ, hết hạn sau mười phút và không tồn tại khi khởi động lại. Các thẻ điều khiển mới sử dụng `v1.` cộng với mã thông báo Base64URL ngẫu nhiên 32 byte; chỉ băm mã thông báo được giữ lại. Mã thông báo 64-hex kế thừa vẫn có thể đọc được về mặt cú pháp để tương thích. Xem [các biện pháp bảo vệ của Cầu Video](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) để biết thông tin chi tiết về sự đồng ý, hạn ngạch và nguồn gốc biến thể.
+`DELETE /api/v1/video-bridge/drilldown?handle=...` trả về `{ "removed": 0|1 }`. GETs không xác định, hết hạn và khóa chéo là những phản hồi 404 không thể phân biệt được; DELETE phím chéo không thể xóa mục nhập của chủ sở hữu. Quyền truy cập bị vô hiệu hóa trả về 403, xác thực missing/invalid 401, truy vấn không hợp lệ 400, hủy 499 và lỗi tạm thời 503. Các trình xử lý mang tính quy trình cục bộ, hết hạn sau mười phút và không tồn tại khi khởi động lại. Các thẻ điều khiển mới sử dụng `v1.` cộng với mã thông báo Base64URL ngẫu nhiên 32 byte; chỉ băm mã thông báo được giữ lại. Mã thông báo 64-hex kế thừa vẫn có thể đọc được về mặt cú pháp để tương thích. Xem [các biện pháp bảo vệ của Cầu Video](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) để biết thông tin chi tiết về sự đồng ý, hạn ngạch và nguồn gốc biến thể.
 
 ### Sao lưu & Export/Import
 
@@ -1452,7 +1450,7 @@ truy vấn GET : `handle` bắt buộc; tùy chọn `variant` (`preview`, `stand
 | `/api/db-backups/import`    | POST        | Tải lên tệp .sqlite để thay thế cơ sở dữ liệu ( chỉ xác thực `?dryRun=true` )        |
 | `/api/db-backups/exportAll` | GET         | Tải xuống bản sao lưu đầy đủ dưới dạng kho lưu trữ .tar.gz                           |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` và `/api/settings/export-json` cung cấp mọi thông tin xác thực được lưu trữ, vì vậy chúng yêu cầu phiên bảng điều khiển hoặc CLI cục bộ (hoặc vô hiệu hóa đăng nhập). khóa API của bất kỳ phạm vi nào và mã thông báo truy cập `oma_` nhận được `403`. Việc khôi phục có cùng ranh giới: `POST /api/db-backups/import` ( bao gồm `dryRun=true` ), `POST /api/db-backups` (khôi phục theo id) và `POST /api/settings/import-json` thay thế cơ sở dữ liệu hoặc cài đặt trực tiếp, do đó, thông tin xác thực của máy cũng có `403` ở đó; `omniroute sync import` gửi thông tin xác thực CLI cục bộ. `DELETE /api/db-backups` (cắt bớt các bản sao lưu được lưu trữ) và `PATCH /api/db-backups` (cài đặt lưu giữ: các giá trị được duy trì sẽ điều khiển việc cắt bớt tự động sau mỗi lần sao lưu). Liệt kê (`GET`) và tạo bản sao lưu thủ công (`PUT`) giữ nguyên quyền quản lý thông thường.
+`/api/db-backups/export`, `/api/db-backups/exportAll` và `/api/settings/export-json` cung cấp mọi thông tin xác thực được lưu trữ, vì vậy chúng yêu cầu phiên bảng điều khiển hoặc CLI cục bộ (hoặc vô hiệu hóa đăng nhập). khóa API của bất kỳ phạm vi nào và mã thông báo truy cập `oma_` nhận được `403`. Việc khôi phục có cùng ranh giới: `POST /api/db-backups/import` ( bao gồm `dryRun=true` ), `POST /api/db-backups` (khôi phục theo id) và `POST /api/settings/import-json` thay thế cơ sở dữ liệu hoặc cài đặt trực tiếp, do đó, thông tin xác thực của máy cũng có `403` ở đó; `omniroute sync import` gửi thông tin xác thực CLI cục bộ. `DELETE /api/db-backups` (cắt tỉa các bản sao lưu được lưu trữ) và `PATCH /api/db-backups` (cài đặt lưu giữ: các giá trị được duy trì sẽ điều khiển việc cắt tỉa tự động sau mỗi lần sao lưu). Liệt kê (`GET`) và tạo bản sao lưu thủ công (`PUT`) giữ nguyên quyền quản lý thông thường.
 
 Máy chủ chuẩn bị xuất một cơ sở dữ liệu mỗi lần. Trong khi một bản sao đang được chuẩn bị cho `/api/db-backups/export` hoặc `/api/db-backups/exportAll`, một yêu cầu gửi tới một trong hai sẽ nhận được `429` với `Retry-After: 60` và phần thân `{ "error": "Another database export is already running" }`. Giới hạn kết thúc khi tệp đã sẵn sàng để gửi chứ không phải khi quá trình tải xuống kết thúc. `/api/settings/export-json` không có giới hạn như vậy.
 
@@ -1501,7 +1499,7 @@ Phản hồi GET bao gồm `agents[]` (id, tên, nhị phân, phiên bản, đã
 
 | Điểm cuối                         | Phương pháp | Sự miêu tả                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH   | hàng đợi yêu cầu Get/update, thời gian hồi chiêu kết nối, trình ngắt nhà cung cấp và cài đặt chờ                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/resilience`                 | GET/PATCH   | hàng đợi yêu cầu Get/update, thời gian hồi chiêu kết nối, ngắt nhà cung cấp và cài đặt chờ                                                                                                                                                                                                                                                                                                                                                              |
 | `/api/resilience/reset`           | POST        | Đặt lại bộ ngắt mạch của nhà cung cấp                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `/api/resilience/model-cooldowns` | GET         | Liệt kê các lần khóa đang hoạt động trên mỗi (nhà cung cấp, kết nối, kiểu máy), được sắp xếp theo thời gian còn lại                                                                                                                                                                                                                                                                                                                                     |
 | `/api/resilience/model-cooldowns` | DELETE      | Xóa mô hình khóa — body `{provider, model}` hoặc `{all: true}` để xóa sạch mọi thứ                                                                                                                                                                                                                                                                                                                                                                      |
@@ -1518,9 +1516,9 @@ Phản hồi GET bao gồm `agents[]` (id, tên, nhị phân, phiên bản, đã
 
 ### Chính sách
 
-| Điểm cuối       | Phương pháp     | Sự miêu tả                    |
-| --------------- | --------------- | ----------------------------- |
-| `/api/policies` | GET/POST/DELETE | Quản lý chính sách định tuyến |
+| Điểm cuối       | Phương pháp | Sự miêu tả                                                                                                                         |
+| --------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/policies` | GET/POST    | Liệt kê các số nhận dạng bị khóa do các lần thử không thành công (GET) hoặc mở khóa một số (POST `{action: "unlock", identifier}`) |
 
 ### Sự tuân thủ
 
@@ -1611,55 +1609,39 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Phiên âm các tệp âm thanh bằng bất kỳ nhà cung cấp STT nào đã được cấu hình. Phân đoạn đường dẫn đầu tiên chọn nhà cung cấp gốc (`openai/…`, `deepgram/…`). Các gateway tái xuất mô hình của nhà cung cấp khác sử dụng id đủ điều kiện
-(`openrouter/deepgram/nova-3`).
+Phiên âm các tệp âm thanh bằng bất kỳ nhà cung cấp STT được định cấu hình. Đoạn đường dẫn đầu tiên chọn nhà cung cấp gốc (`openai/…`, `deepgram/…`). Các cổng tái xuất mô hình của nhà cung cấp khác sử dụng id đủ điều kiện (`openrouter/deepgram/nova-3`).
 
-Chọn **Codex Transcribe (OAuth)** trong tab **Chuyển giọng nói thành văn bản**, hoặc gửi
-`model=cx/transcribe` (`codex/transcribe` cũng hoạt động). OmniRoute tái sử dụng một kết nối Codex OAuth hiện có và gửi bản ghi đến endpoint phiên âm nội bộ của ChatGPT.
+Lựa chọn**Codex Phiên âm (OAuth)** trong** Lời nói thành văn bản** tab hoặc gửi `model=cx/transcribe` (`codex/transcribe` cũng hoạt động). OmniRoute sử dụng lại kết nối Codex OAuth hiện có và gửi bản ghi đến điểm cuối phiên mã nội bộ của ChatGPT.
 
-> **Endpoint không chính thức.** Đây không phải là API OpenAI được lập tài liệu. Âm thanh được gửi đến
-> OpenAI bằng tài khoản Codex OAuth (thông qua proxy được cấu hình cho kết nối), và
-> endpoint này có thể thay đổi hoặc ngừng hoạt động mà không thông báo. Đây là tùy chọn chỉ được bật theo mô hình:
-> `cx/transcribe` không bao giờ được tự động chọn. Chỉ sử dụng endpoint này cho âm thanh mà bạn được phép
-> gửi đến OpenAI.
+> **Điểm cuối không chính thức.** Đây không phải là tài liệu OpenAI API. Âm thanh được gửi đến OpenAI trong tài khoản Codex OAuth (thông qua proxy được định cấu hình của kết nối) và điểm cuối có thể thay đổi hoặc ngừng hoạt động mà không cần thông báo. Nó chỉ được chọn tham gia theo kiểu máy: `cx/transcribe` không bao giờ được chọn tự động. Chỉ sử dụng nó cho âm thanh bạn được phép gửi tới OpenAI.
 
-Mô hình này chấp nhận một `file` multipart có dung lượng tối đa 25 MiB và thời lượng 120 giây. `response_format` tùy chọn có thể là `json` (mặc định, với trường `text`) hoặc `text`. Ngôn ngữ, prompt, dấu thời gian và các định dạng phụ đề không được hỗ trợ. FFmpeg chuyển đổi âm thanh cục bộ sang tệp WAV PCM16 đơn kênh 16 kHz. FFmpeg phải có trên `PATH`: image Docker mặc định không bao gồm công cụ này, vì vậy hãy build bằng `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Nếu không có FFmpeg, yêu cầu sẽ thất bại với mã 503.
+Mô hình này chấp nhận `file` nhiều phần lên tới 25 MiB và 120 giây. `response_format` tùy chọn là `json` (mặc định, có trường `text` ) hoặc `text`. Định dạng ngôn ngữ, lời nhắc, dấu thời gian và phụ đề không được hỗ trợ. FFmpeg chuyển đổi âm thanh cục bộ thành mono 16 kHz PCM16 WAV. FFmpeg phải có trên `PATH`: hình ảnh Docker mặc định không bao gồm nó, vì vậy hãy xây dựng bằng `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Không có FFmpeg yêu cầu không thành công với 503.
 
-**Yêu cầu:**
+**Lời yêu cầu:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**Phản hồi:**
+**Phản ứng:**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Ví dụ về id mô hình:** `openai/whisper-1` (yêu cầu khóa OpenAI),
-`openrouter/deepgram/nova-3` (yêu cầu khóa OpenRouter),
-`deepgram/nova-3` (yêu cầu khóa Deepgram gốc). Một yêu cầu
-`deepgram/nova-3` không sử dụng OpenRouter.
+**Id mô hình ví dụ:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Tiền tố chọn nhà cung cấp. Khi nhà cung cấp đó không có khóa, yêu cầu sẽ chuyển đến nhà cung cấp được kết nối đầu tiên liệt kê cùng một mô hình và khóa API của bạn không chặn, vì vậy `deepgram/nova-3` sẽ chuyển qua OpenRouter nếu chỉ OpenRouter có khóa. Âm thanh dành cho nhà cung cấp tùy chỉnh vẫn thuộc về nhà cung cấp đó.
 
 **Các định dạng được hỗ trợ:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** phiên âm ở chế độ tệp thông qua WebSocket Gemini Live
-(yêu cầu khóa API Gemini). Tệp tải lên được chuyển đổi thành PCM đơn kênh 16 kHz bằng `ffmpeg`
-(phải có trên `PATH`, trừ khi tệp đã là WAV PCM đơn kênh 16 kHz), được truyền trực tiếp đến phiên và
-văn bản đã hoàn tất được trả về dưới dạng `{ "text": "..." }`. Các trường form `language` và `prompt` tùy chọn
-được chuyển tiếp. Giới hạn: các tệp tải lên lớn hơn 25 MiB hoặc âm thanh được giải mã dài hơn 10 phút sẽ trả về
-`413`; quá trình chuyển đổi chạy lâu hơn 60 giây sẽ bị dừng và trả về `504`. Khóa API chỉ được gửi trong
-header `x-goog-api-key`, không bao giờ được đưa vào URL WebSocket.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** sử dụng định dạng `json` với `gpt-transcribe`. Phải mất các trường biểu mẫu `languages[]` và `keywords[]` lặp đi lặp lại; một `language` duy nhất được chuyển tiếp dưới dạng `languages[]`. Đối với dấu thời gian, `verbose_json`, `srt` hoặc `vtt`, hãy sử dụng `whisper-1`, OpenAI sẽ tắt vào ngày 26-02-2027 cùng với `/v1/audio/translations`.
+
+**Gemini Trực tiếp (`gemini/gemini-3.5-transcribe-live`):** sao chép chế độ tệp qua Gemini Live WebSocket (yêu cầu khóa Gemini API ). Quá trình tải lên được chuyển đổi thành 16 kHz mono PCM với `ffmpeg` (phải ở trên `PATH`, trừ khi tệp đã là 16 kHz mono PCM WAV), được truyền trực tuyến đến phiên và văn bản cuối cùng được trả về dưới dạng `{ "text": "..." }`. Các trường biểu mẫu `language` và `prompt` tùy chọn được chuyển tiếp. Giới hạn: tải lên trên 25 MiB hoặc âm thanh được giải mã dài hơn 10 phút trả lời `413`; một chuyển đổi chạy dài hơn 60 giây sẽ bị hủy và trả lời `504`. Khóa API chỉ được gửi trong tiêu đề `x-goog-api-key`, không bao giờ trong WebSocket URL.
 
 ---
 
@@ -1760,6 +1742,8 @@ Content-Type: application/json
 ```
 
 > **Ghi chú lược đồ** (`setBudgetSchema`): `apiKeyId` là bắt buộc; ít nhất một trong số `dailyLimitUsd`, `weeklyLimitUsd` hoặc `monthlyLimitUsd` phải lớn hơn 0. Các trường tùy chọn: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Hình dạng `{keyId, limit, period}` kế thừa trả về `400 Bad Request`.
+
+<!-- -->
 
 > Mỗi giới hạn trên 0 được thực thi trong khoảng thời gian riêng của nó (ngày, tuần bắt đầu từ thứ Hai, tháng dương lịch; UTC, được dịch chuyển bởi `resetTime`). `resetInterval` chọn khoảng thời gian để báo cáo tóm tắt và cảnh báo. Một quy tắc cũ hơn vẫn được áp dụng hàng đầu: khi `resetInterval` là `weekly` hoặc `monthly` và giới hạn của khoảng thời gian đó bằng 0, `dailyLimitUsd` cũng được kiểm tra đối với chi tiêu của cả kỳ. `Retry-After` của yêu cầu bị từ chối là việc đặt lại giới hạn từ chối yêu cầu đó; khi một số làm, mới nhất.
 
@@ -1887,22 +1871,22 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ## Proxy quản lý
 
-Các proxy HTTP(S)/SOCKS gửi đi có thể được gán cho provider, tài khoản hoặc áp dụng trên toàn cục.
+Proxy HTTP(S)/SOCKS gửi đi có thể được chỉ định cho nhà cung cấp, tài khoản hoặc trên toàn cầu.
 
-| Phương thức | Đường dẫn                                    | Mô tả                                                                                                                                                         |
-| ----------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET         | `/api/v1/management/proxies`                 | Liệt kê proxy (với `?id=` sẽ trả về một proxy; với `?id=&where_used=1` sẽ trả về đồ thị phân công)                                                            |
-| POST        | `/api/v1/management/proxies`                 | Tạo proxy — nội dung được xác thực bởi `createProxyRegistrySchema`                                                                                            |
-| PATCH       | `/api/v1/management/proxies`                 | Cập nhật proxy — nội dung được xác thực bởi `updateProxyRegistrySchema` (yêu cầu `id`)                                                                        |
-| DELETE      | `/api/v1/management/proxies?id=...&force=1`  | Xóa proxy (sử dụng `force=1` để tháo các phân công)                                                                                                           |
-| GET         | `/api/v1/management/proxies/assignments`     | Liệt kê các phân công — có thể lọc theo `proxy_id`, `scope`, `scope_id`; truyền `resolve_connection_id=<id>` để xác định proxy đang hoạt động cho một kết nối |
-| PUT         | `/api/v1/management/proxies/assignments`     | Gán — nội dung được xác thực bởi `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Xóa bộ nhớ đệm dispatcher                                           |
-| PUT         | `/api/v1/management/proxies/bulk-assign`     | Gán hàng loạt — nội dung được xác thực bởi `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                      |
-| GET         | `/api/v1/management/proxies/health?hours=24` | Tổng hợp tình trạng proxy (số lần thành công/thất bại, độ trễ) trong một khoảng thời gian                                                                     |
+| Phương pháp | Con đường                                    | Sự miêu tả                                                                                                                                          |
+| ----------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET         | `/api/v1/management/proxies`                 | Liệt kê các proxy (với `?id=` trả về một; với `?id=&where_used=1` trả về biểu đồ gán)                                                               |
+| POST        | `/api/v1/management/proxies`                 | Tạo nội dung — proxy được xác thực bởi `createProxyRegistrySchema`                                                                                  |
+| PATCH       | `/api/v1/management/proxies`                 | Cập nhật nội dung — proxy được xác thực bởi `updateProxyRegistrySchema` (yêu cầu `id`)                                                              |
+| DELETE      | `/api/v1/management/proxies?id=...&force=1`  | Xóa proxy (sử dụng `force=1` để tách nhiệm vụ)                                                                                                      |
+| GET         | `/api/v1/management/proxies/assignments`     | Liệt kê các bài tập — có thể lọc theo `proxy_id`, `scope`, `scope_id`; chuyển `resolve_connection_id=<id>` để phân giải proxy hoạt động cho kết nối |
+| PUT         | `/api/v1/management/proxies/assignments`     | Gán nội dung — được xác thực bởi `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Xóa bộ nhớ đệm của bộ điều phối                           |
+| PUT         | `/api/v1/management/proxies/bulk-assign`     | Nội dung — gán hàng loạt được xác thực bởi `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                            |
+| GET         | `/api/v1/management/proxies/health?hours=24` | Tình trạng proxy tổng hợp (số success/fail, độ trễ) qua một cửa sổ                                                                                  |
 
-**Xác thực:** phiên/khóa API quản lý trên mọi route (`requireManagementAuth`).
+**Xác thực:** quản lý khóa session/API trên mọi tuyến đường (`requireManagementAuth`).
 
-> Phần mô tả tác vụ về `POST /api/v1/management/proxies/[id]/assignments` và `POST /api/v1/management/proxies/[id]/health` được phục vụ bởi các route phẳng `/assignments` và `/health` nêu trên — trong codebase không có các subroute theo từng id.
+> Không có chương trình con cho mỗi id. Sử dụng các tuyến `/assignments` và `/health` phẳng ở trên.
 
 ---
 
@@ -1943,22 +1927,21 @@ Tham khảo đầy đủ về khái niệm và các giá trị mặc định c�
 
 ## Kỹ năng
 
-Khung kỹ năng để mở rộng OmniRoute bằng các trình xử lý thực thi tùy chỉnh, cùng với các tích hợp marketplace.
+Khung kỹ năng để mở rộng OmniRoute với trình xử lý thực thi tùy chỉnh, cộng với tích hợp thị trường.
 
-| Phương thức | Đường dẫn                         | Mô tả                                                                                                                             |
+| Phương pháp | Con đường                         | Sự miêu tả                                                                                                                        |
 | ----------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| GET         | `/api/skills`                     | Liệt kê các kỹ năng đã cài đặt — có thể lọc bằng `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, có phân trang |
-| GET         | `/api/skills/[id]`                | Truy xuất một kỹ năng                                                                                                             |
-| PUT         | `/api/skills/[id]`                | Cập nhật kỹ năng (tên, mô tả, chế độ, schema, trình xử lý, thẻ)                                                                   |
+| GET         | `/api/skills`                     | Danh sách các kỹ năng đã cài đặt — có thể lọc theo `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, phân trang  |
+| PUT         | `/api/skills/[id]`                | Bật hoặc tắt một kỹ năng hoặc đặt chế độ của nó (`enabled`, `mode`)                                                               |
 | DELETE      | `/api/skills/[id]`                | Gỡ cài đặt một kỹ năng                                                                                                            |
-| POST        | `/api/skills/install`             | Cài đặt một kỹ năng từ manifest thô — phần thân: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`   |
-| GET         | `/api/skills/executions`          | Liệt kê các lần thực thi kỹ năng gần đây (dấu vết kiểm toán với đầu vào/đầu ra/thời lượng)                                        |
-| GET         | `/api/skills/marketplace?q=...`   | Tìm kiếm/danh sách phổ biến từ marketplace SkillsMP (yêu cầu cấu hình `skillsmpApiKey`)                                           |
-| POST        | `/api/skills/marketplace/install` | Cài đặt một kỹ năng theo id từ SkillsMP                                                                                           |
-| GET         | `/api/skills/skillssh?q=&limit=`  | Tìm kiếm registry skills.sh                                                                                                       |
-| POST        | `/api/skills/skillssh/install`    | Cài đặt một kỹ năng theo id từ skills.sh                                                                                          |
+| POST        | `/api/skills/install`             | Cài đặt một kỹ năng từ nội dung — tệp kê khai thô: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
+| GET         | `/api/skills/executions`          | Liệt kê các lần thực hiện kỹ năng gần đây (dấu kiểm tra với inputs/outputs/duration)                                              |
+| GET         | `/api/skills/marketplace?q=...`   | danh sách Search/popular từ thị trường SkillsMP (yêu cầu cài đặt `skillsmpApiKey` )                                               |
+| POST        | `/api/skills/marketplace/install` | Cài đặt kỹ năng theo id từ SkillsMP                                                                                               |
+| GET         | `/api/skills/skillssh?q=&limit=`  | Tìm kiếm sổ đăng ký skills.sh                                                                                                     |
+| POST        | `/api/skills/skillssh/install`    | Cài đặt kỹ năng theo id từ skills.sh                                                                                              |
 
-**Xác thực:** phiên quản lý/khóa API. Các route tìm kiếm marketplace chấp nhận xác thực quản lý hoặc khóa API Bearer (`isAuthenticated`).
+**Xác thực:** quản lý khóa session/API. Các tuyến tìm kiếm trên thị trường chấp nhận xác thực quản lý hoặc khóa API Bearer (`isAuthenticated`).
 
 ---
 
@@ -2055,22 +2038,24 @@ Trả về thẻ tác nhân A2A công khai (tên, mô tả, các khả năng, da
 
 ---
 
-## Cloud, Đánh giá & Assess
+## Đám mây, Đánh giá & Đánh giá
 
-| Phương thức | Đường dẫn | Mô tả |
+| Phương pháp | Con đường | Sự miêu tả |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | Xác minh khóa Bearer và trả về các kết nối nhà cung cấp đã được che giấu cùng bí danh mô hình cho các máy khách đồng bộ cloud |
-| POST | `/api/cloud/credentials/update` | Cập nhật thông tin xác thực đã mã hóa cho một nhà cung cấp được đồng bộ với cloud |
-| POST | `/api/cloud/model/resolve` | Phân giải ID mô hình logic thành nhà cung cấp/mô hình cụ thể bằng bảng định tuyến cục bộ |
-| GET | `/api/cloud/models/alias` | Liệt kê các bí danh mô hình được cung cấp cho tính năng đồng bộ cloud |
-| GET | `/api/assess` | Đọc các phân loại đánh giá mới nhất (theo từng nhà cung cấp/mô hình) |
-| POST | `/api/assess` | Chạy một lượt đánh giá — nội dung: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | Liệt kê các bộ đánh giá tích hợp sẵn + những lần chạy gần đây nhất |
-| POST | `/api/evals` | Kích hoạt một lượt chạy đánh giá |
-| POST | `/api/evals/suites` | Tạo một bộ đánh giá tùy chỉnh — nội dung được xác thực bởi `evalSuiteSaveSchema` |
-| GET | `/api/evals/suites/[id]` | Lấy một bộ đánh giá tùy chỉnh |
+| POST | `/api/cloud/auth` | Xác minh khóa Bearer và trả về bí danh mô hình + của các kết nối nhà cung cấp được che giấu cho các máy khách đồng bộ hóa trên đám mây |
+| PUT | `/api/cloud/credentials/update` | Cập nhật thông tin đăng nhập được mã hóa cho nhà cung cấp được đồng bộ hóa trên đám mây |
+| POST | `/api/cloud/model/resolve` | Phân giải id mô hình logic thành provider/model cụ thể bằng bảng định tuyến cục bộ |
+| GET | `/api/cloud/models/alias` | Liệt kê các bí danh mô hình khi được đồng bộ hóa trên đám mây |
+| GET | `/api/assess` | Đọc các phân loại đánh giá mới nhất (per-provider/model) |
+| POST | `/api/assess` | Chạy nội dung đánh giá — : `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | Danh sách các bộ eval tích hợp + chạy gần đây nhất |
+| POST | `/api/evals` | Kích hoạt chạy đánh giá |
+| POST | `/api/evals/suites` | Tạo một bộ đánh giá tùy chỉnh — body được xác nhận bởi `evalSuiteSaveSchema` |
+| GET | `/api/evals/suites/[id]` | Truy xuất bộ đánh giá tùy chỉnh |
 
-**Xác thực:** `/api/cloud/auth` xác thực trực tiếp khóa Bearer và chỉ trả về khóa đã được che giấu cùng `projectId` của mỗi kết nối đối với khóa có phạm vi `manage` / `admin`; các route `/api/cloud/*`, `/api/evals/*` và `/api/assess` còn lại yêu cầu phiên/API key quản lý. POST `/api/assess` sử dụng `validateBody` với một lược đồ scope dạng union có phân biệt.
+**Xác thực:** `/api/cloud/auth` xác thực trực tiếp khóa Bearer và trả về khóa bị che và `projectId` của mỗi kết nối chỉ cho khóa có phạm vi `manage` / `admin` ; các tuyến `/api/cloud/*`, `/api/evals/*` và `/api/assess` khác yêu cầu khóa session/API quản lý. `/api/assess` POST sử dụng `validateBody` với lược đồ phạm vi liên minh phân biệt đối xử.
+
+---
 
 ## Quản lý ACP (Agent Client Protocol)
 
@@ -2230,39 +2215,37 @@ Các endpoint chỉ dành cho quản trị viên để quản lý vận hành.
 
 ## Quản lý công cụ CLI
 
-Quản lý các công cụ CLI tích hợp với OmniRoute (antigravity, commandCode,
-devin-cli, v.v.). Xem [Tài liệu tham khảo nhà cung cấp](./PROVIDER_REFERENCE.md) để biết danh sách đầy đủ.
+Quản lý các công cụ CLI tích hợp với OmniRoute (chống trọng lực, commandCode, devin-cli, v.v.). Xem [Tài liệu tham khảo của nhà cung cấp](./PROVIDER_REFERENCE.md) để biết danh sách đầy đủ.
 
-| Phương thức | Đường dẫn                               | Mô tả                                                                                                                                                      |
-| ----------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET         | `/api/cli-tools/all-statuses`           | Trạng thái của tất cả công cụ CLI (đã cài đặt, phiên bản, lần thấy gần nhất)                                                                               |
-| GET         | `/api/cli-tools/status`                 | Thông tin chi tiết trạng thái của một công cụ CLI (`?tool=` query)                                                                                         |
-| POST        | `/api/cli-tools/apply`                  | Ghi cấu hình được tạo cho một công cụ (`dryRun` xem trước; `422` + `containerEphemeralTarget` khi chạy trong container; `migration` ghi chú YAML Codex cũ) |
-| GET         | `/api/cli-tools/backups`                | Liệt kê các bản sao lưu cấu hình công cụ CLI                                                                                                               |
-| POST        | `/api/cli-tools/backups`                | Tạo bản sao lưu của tất cả cấu hình công cụ CLI                                                                                                            |
-| POST        | `/api/cli-tools/backups`                | Khôi phục: cùng endpoint với `{tool, backupId}` trong nội dung sẽ khôi phục bản sao lưu đó                                                                 |
-| GET         | `/api/cli-tools/antigravity-mitm`       | Trạng thái proxy MITM Antigravity (công cụ CLI "antigravity-mitm")                                                                                         |
-| POST        | `/api/cli-tools/antigravity-mitm/alias` | Cấu hình các bí danh antigravity-mitm                                                                                                                      |
+| Phương pháp | Con đường                               | Sự miêu tả                                                                                                                                              |
+| ----------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET         | `/api/cli-tools/all-statuses`           | Trạng thái của tất cả các công cụ CLI (đã cài đặt, phiên bản, nhìn thấy lần cuối)                                                                       |
+| GET         | `/api/cli-tools/status`                 | Chi tiết trạng thái cho một công cụ CLI (truy vấn `?tool=` )                                                                                            |
+| POST        | `/api/cli-tools/apply`                  | Viết cấu hình được tạo của công cụ ( xem trước `dryRun` ; `422` + `containerEphemeralTarget` khi được chứa; `migration` ghi chú một Codex YAML kế thừa) |
+| GET         | `/api/cli-tools/backups`                | Liệt kê các bản sao lưu cấu hình công cụ CLI                                                                                                            |
+| POST        | `/api/cli-tools/backups`                | Tạo bản sao lưu tất cả các cấu hình công cụ CLI                                                                                                         |
+| POST        | `/api/cli-tools/backups`                | Khôi phục: cùng điểm cuối với `{tool, backupId}` trong nội dung khôi phục bản sao lưu đó                                                                |
+| GET         | `/api/cli-tools/antigravity-mitm`       | trạng thái proxy Antigravity MITM (công cụ CLI "chống trọng lực-mitm")                                                                                  |
+| GET         | `/api/cli-tools/antigravity-mitm/alias` | Liệt kê các bí danh phản trọng lực-mitm (`?tool=` giới hạn chúng ở một công cụ)                                                                         |
+| PUT         | `/api/cli-tools/antigravity-mitm/alias` | Định cấu hình bí danh phản trọng lực-mitm                                                                                                               |
 
 **Xác thực:** Yêu cầu phiên quản lý.
 
 ---
 
-## Kỹ năng tác nhân
+## Kỹ năng đại lý
 
-Quản lý các kỹ năng của tác nhân AI (tương tự GPT tùy chỉnh của OpenAI nhưng dành cho tác nhân).
+Một danh mục các tệp `SKILL.md` hướng dẫn các tác nhân bên ngoài cách sử dụng REST API và CLI của OmniRoute. Danh mục ở chế độ chỉ đọc thông qua API: bạn không thể tạo, chỉnh sửa hoặc xóa kỹ năng tại đây. Để biết các kỹ năng chạy bên trong OmniRoute, hãy xem [Kỹ năng](#skills). Hướng dẫn: [Danh mục kỹ năng đại lý](../frameworks/AGENT-SKILLS.md).
 
-| Phương thức | Đường dẫn                    | Mô tả                                                                                          |
-| ----------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| GET         | `/api/agent-skills`          | Liệt kê tất cả kỹ năng tác nhân (tích hợp sẵn + tùy chỉnh)                                     |
-| GET         | `/api/agent-skills/[id]`     | Lấy một kỹ năng tác nhân cụ thể                                                                |
-| POST        | `/api/agent-skills`          | Tạo kỹ năng tác nhân tùy chỉnh — nội dung: `{name, description, prompt, model?, temperature?}` |
-| PUT         | `/api/agent-skills/[id]`     | Cập nhật một kỹ năng tác nhân tùy chỉnh                                                        |
-| DELETE      | `/api/agent-skills/[id]`     | Xóa một kỹ năng tác nhân tùy chỉnh                                                             |
-| GET         | `/api/agent-skills/[id]/raw` | Lấy prompt + siêu dữ liệu thô (không thực thi)                                                 |
-| POST        | `/api/agent-skills/generate` | Dùng AI tạo kỹ năng mới từ mô tả bằng ngôn ngữ tự nhiên                                        |
+| Phương pháp | Con đường                    | Sự miêu tả                                                                                                                                                                                                                                                             |
+| ----------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET         | `/api/agent-skills`          | Liệt kê danh mục. Bộ lọc: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                       |
+| GET         | `/api/agent-skills/[id]`     | Siêu dữ liệu của một kỹ năng                                                                                                                                                                                                                                           |
+| GET         | `/api/agent-skills/[id]/raw` | Kỹ năng `SKILL.md` là `text/markdown`                                                                                                                                                                                                                                  |
+| GET         | `/api/agent-skills/coverage` | Có bao nhiêu kỹ năng danh mục có tệp `SKILL.md` trên máy chủ này                                                                                                                                                                                                       |
+| POST        | `/api/agent-skills/generate` | Tạo lại các tập tin `SKILL.md`. Thân: `{dryRun?, prune?, onlyIds?}`. `dryRun` mặc định là `true`; `prune: true` với `dryRun: false` sẽ xóa mọi thư mục trong thư mục đầu ra có tên không phải là danh mục ID, có hoặc không có `SKILL.md`; `onlyIds` không giới hạn nó |
 
-**Xác thực:** Yêu cầu phiên quản lý hoặc khóa API có phạm vi quản lý.
+**Xác thực:** Phiên quản lý, khóa API trong phạm vi quản lý hoặc mã thông báo truy cập CLI. Khi tắt đăng nhập trang tổng quan, bốn tuyến GET sẽ mở. `generate` luôn yêu cầu nó.
 
 ---
 
@@ -2285,38 +2268,40 @@ Quản lý bộ nhớ đệm ngữ nghĩa và bộ nhớ đệm suy luận.
 
 ## Hệ thống bộ nhớ
 
-Quản lý bộ nhớ bền vững (FTS5 + embedding vectơ).
+Quản lý bộ nhớ liên tục (nhúng vector FTS5 + ).
 
-| Phương thức | Đường dẫn          | Mô tả                                                                              |
-| ----------- | ------------------ | ---------------------------------------------------------------------------------- |
-| GET         | `/api/memory`      | Liệt kê các mục bộ nhớ (lọc theo phạm vi, loại, truy vấn tìm kiếm)                 |
-| POST        | `/api/memory`      | Tạo mục bộ nhớ mới — nội dung: `{scope, type, content, metadata?}`                 |
-| GET         | `/api/memory/[id]` | Lấy một mục bộ nhớ cụ thể                                                          |
-| PUT         | `/api/memory/[id]` | Cập nhật một mục bộ nhớ                                                            |
-| DELETE      | `/api/memory/[id]` | Xóa một mục bộ nhớ                                                                 |
-| GET         | `/api/memory?q=`   | Tìm kiếm bộ nhớ (FTS5 + vectơ) — số liệu thống kê được bao gồm trong cùng phản hồi |
+| Phương pháp | Con đường          | Sự miêu tả                                                                           |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------ |
+| GET         | `/api/memory`      | Liệt kê các mục bộ nhớ (lọc theo phạm vi, loại, truy vấn tìm kiếm)                   |
+| POST        | `/api/memory`      | Tạo một mục nhập bộ nhớ mới nội dung — : `{scope, type, content, metadata?}`         |
+| GET         | `/api/memory/[id]` | Nhận một mục nhập bộ nhớ cụ thể                                                      |
+| PUT         | `/api/memory/[id]` | Cập nhật một mục bộ nhớ                                                              |
+| DELETE      | `/api/memory/[id]` | Xóa một mục bộ nhớ                                                                   |
+| GET         | `/api/memory?q=`   | Bộ nhớ tìm kiếm (vectơ FTS5 + ) số liệu thống — được bao gồm trong cùng một phản hồi |
 
-**Xác thực:** Yêu cầu phiên quản lý hoặc khóa API có phạm vi quản lý.
+**Xác thực:** Yêu cầu phiên quản lý hoặc khóa API trong phạm vi quản lý.
 
 ---
 
-## Webhook
+<a id="webhooks-1"></a>
 
-Quản lý các gói đăng ký webhook cho các sự kiện.
+## Đăng ký và phân phối Webhook
 
-| Phương thức | Đường dẫn                       | Mô tả                                                                   |
-| ----------- | ------------------------------- | ----------------------------------------------------------------------- |
-| GET         | `/api/webhooks`                 | Liệt kê tất cả các gói đăng ký webhook                                  |
-| POST        | `/api/webhooks`                 | Tạo gói đăng ký webhook — nội dung: `{url, events[], secret?, active?}` |
-| GET         | `/api/webhooks/[id]`            | Lấy một gói đăng ký webhook cụ thể                                      |
-| PUT         | `/api/webhooks/[id]`            | Cập nhật một gói đăng ký webhook                                        |
-| DELETE      | `/api/webhooks/[id]`            | Xóa một gói đăng ký webhook                                             |
-| GET         | `/api/webhooks/[id]/deliveries` | Liệt kê lịch sử gửi của một webhook (nhật ký thành công/thất bại)       |
-| POST        | `/api/webhooks/[id]/test`       | Gửi một sự kiện kiểm thử đến webhook                                    |
+Quản lý đăng ký webhook cho các sự kiện.
+
+| Phương pháp | Con đường                       | Sự miêu tả                                                            |
+| ----------- | ------------------------------- | --------------------------------------------------------------------- |
+| GET         | `/api/webhooks`                 | Liệt kê tất cả các đăng ký webhook                                    |
+| POST        | `/api/webhooks`                 | Tạo nội dung — đăng ký webhook: `{url, events[], secret?, active?}`   |
+| GET         | `/api/webhooks/[id]`            | Nhận đăng ký webhook cụ thể                                           |
+| PUT         | `/api/webhooks/[id]`            | Cập nhật đăng ký webhook                                              |
+| DELETE      | `/api/webhooks/[id]`            | Xóa đăng ký webhook                                                   |
+| GET         | `/api/webhooks/[id]/deliveries` | Liệt kê lịch sử phân phối cho một webhook ( nhật ký success/failure ) |
+| POST        | `/api/webhooks/[id]/test`       | Gửi sự kiện thử nghiệm tới webhook                                    |
 
 **Xác thực:** Yêu cầu phiên quản lý.
 
-Xem [Framework Webhook](../frameworks/WEBHOOKS.md) để biết đầy đủ các loại sự kiện.
+Xem [Khung Webhooks](../frameworks/WEBHOOKS.md) để biết các loại sự kiện đầy đủ.
 
 ---
 

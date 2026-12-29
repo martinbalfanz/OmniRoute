@@ -83,23 +83,25 @@ Durante la rigenerazione, il generatore mantiene il contenuto compreso tra `<!--
 
 ---
 
-## Individuazione delle API REST
+## REST API Scoperta
 
-| Endpoint                     | Metodo | Descrizione                                                               | Autenticazione |
-| :--------------------------- | :----- | :------------------------------------------------------------------------ | :------------- |
-| `/api/agent-skills`          | GET    | Elenca il catalogo (`?category=api\|cli\|config&area=<area>` facoltativo) | nessuna        |
-| `/api/agent-skills/{id}`     | GET    | Ottiene i metadati di una singola skill                                   | nessuna        |
-| `/api/agent-skills/{id}/raw` | GET    | Recupera SKILL.md come `text/markdown`                                    | nessuna        |
-| `/api/agent-skills/coverage` | GET    | Statistiche di copertura (quanti file SKILL.md esistono)                  | nessuna        |
-| `/api/agent-skills/generate` | POST   | Avvia il generatore (dryRun/prune/onlyIds)                                | gestione       |
+| Punto finale                 | Metodo | Descrizione                                                                  | Aut      |
+| :--------------------------- | :----- | :--------------------------------------------------------------------------- | :------- |
+| `/api/agent-skills`          | GET    | Catalogo degli elenchi ( `?category=api\|cli\|config&area=<area>` opzionale) | gestione |
+| `/api/agent-skills/{id}`     | GET    | Ottieni metadati di singole competenze                                       | gestione |
+| `/api/agent-skills/{id}/raw` | GET    | Recupera SKILL.md come `text/markdown`                                       | gestione |
+| `/api/agent-skills/coverage` | GET    | Statistiche di copertura (quanti file SKILL.md esistono)                     | gestione |
+| `/api/agent-skills/generate` | POST   | Generatore di trigger (dryRun/prune/onlyIds)                                 | gestione |
 
-Esempio — elencare tutte le skill API:
+Quando l'accesso alla dashboard è disattivato, i quattro percorsi GET sono aperti e `generate` richiede ancora l'autenticazione. Quando l'accesso è attivo, aggiungi `-H "Authorization: Bearer YOUR_KEY"` agli esempi `GET /api/agent-skills` in questa guida, con una chiave API che abbia l'ambito `manage`. L'esempio GitHub non ha bisogno di chiavi.
+
+Esempio — elenca tutte le abilità API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Esempio — recuperare un singolo SKILL.md:
+Esempio — recupera un singolo SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -165,7 +167,7 @@ Consultare [A2A-SERVER.md](./A2A-SERVER.md) per i dettagli del protocollo.
 | `omni-sync-cloud`      | sincronizzazione-cloud | Sincronizzazione nel cloud                    |
 | `omni-db-backups`      | backup db              | Backup del database                           |
 | `omni-webhooks`        | webhook                | Dispatcher eventi webhook                     |
-| `omni-mcp`             | mcp                    | server MCP (110 strumenti, 3 trasporti)       |
+| `omni-mcp`             | mcp                    | server MCP (flusso stdio, SSE, HTTP )         |
 | `omni-agents-a2a`      | agents-a2a             | protocollo dell'agente A2A                    |
 | `omni-version-manager` | gestore della versione | Gestione delle versioni e degli aggiornamenti |
 | `omni-inference`       | inferenza              | Inferenza diretta/completamenti               |

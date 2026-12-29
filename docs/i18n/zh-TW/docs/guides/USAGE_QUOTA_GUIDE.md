@@ -269,7 +269,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 **接下來會發生什麼**（`open-sse/services/sensenovaQuotaFetcher.ts`）：
 
 - 配額讀取器將`https://signin.sensecore.cn/oauth2/token`處的刷新令牌交換為控制台存取令牌（大約 3 小時，或控制台返回的`expires_in` ），並將旋轉的`sensenovaRefreshToken`、 `sensenovaAccessToken`和`sensenovaAccessTokenExpiresAt`寫回連接。
-- 控制台會在每次交換時輪換刷新令牌，並使前一個交換無效，因此不要在兩個連接或兩個OmniRoute實例上儲存相同的令牌。
+- 控制台會在每次交換上輪換刷新令牌並使前一個交換無效，因此不要在兩個連接或兩個OmniRoute實例上儲存相同的令牌。
 - 餘額來自`https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`；該帳戶的預設池被報告為兩個視窗： `5h`和`7d`。
 
 ---
@@ -382,7 +382,7 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 預設情況下，使用歷史記錄會保留**90天**。
 
-Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. A saved value replaces it: **Quota Snapshots (days)** in the Database Settings accepts 1 to 365, and `retention.quotaSnapshots` in the API accepts 1 to 3650. Any save on that dashboard page also stores the value shown in the field.
+Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. A saved value replaces it: **Quota Snapshots (days)** in the Database Settings accepts 1 to 365, and `retention.quotaSnapshots` in the API accepts 1 to 3650. Saving the Database Settings in the dashboard also stores the value shown in that field.
 
 ### 清理
 
